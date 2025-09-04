@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { CreditCard, Droplets, Fuel, LayoutDashboard, Truck, Users } from "lucide-react";
+import { CreditCard, Droplets, Fuel, LayoutDashboard, Truck, Users, Settings } from "lucide-react";
 import {
   SidebarHeader,
   SidebarMenu,
@@ -23,6 +23,7 @@ const navItems = [
   { href: "/purchases", icon: Truck, label: "Purchases" },
   { href: "/credit", icon: CreditCard, label: "Credit Ledger" },
   { href: "/staff", icon: Users, label: "Staff Shifts" },
+  { href: "/settings", icon: Settings, label: "Settings" },
 ];
 
 export function AppNav() {

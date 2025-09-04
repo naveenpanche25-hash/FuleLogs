@@ -23,6 +23,7 @@ const pageTitles: { [key: string]: string } = {
   "/purchases": "Purchases",
   "/credit": "Credit Ledger",
   "/staff": "Staff Shifts",
+  "/settings": "Settings",
 };
 
 export function AppHeader() {
