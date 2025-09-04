@@ -27,10 +27,13 @@ export default function PurchasesPage() {
         <Table>
           <TableHeader>
             <TableRow>
-              <TableHead>Date</TableHead>
               <TableHead>Invoice #</TableHead>
+              <TableHead>Tanker #</TableHead>
+              <TableHead>Transporter</TableHead>
               <TableHead>Supplier</TableHead>
               <TableHead>Fuel Type</TableHead>
+              <TableHead>Loading Date</TableHead>
+              <TableHead>Unloading Date</TableHead>
               <TableHead className="text-right">Quantity (L)</TableHead>
               <TableHead className="text-right">Amount</TableHead>
             </TableRow>
@@ -38,10 +41,13 @@ export default function PurchasesPage() {
           <TableBody>
             {purchaseData.map((purchase) => (
               <TableRow key={purchase.id}>
-                <TableCell>{format(purchase.date, "dd/MM/yyyy")}</TableCell>
-                <TableCell>{purchase.invoice}</TableCell>
+                <TableCell className="font-medium">{purchase.invoice}</TableCell>
+                <TableCell>{purchase.tankerNumber}</TableCell>
+                <TableCell>{purchase.transporter}</TableCell>
                 <TableCell>{purchase.supplier}</TableCell>
                 <TableCell>{purchase.fuelType}</TableCell>
+                <TableCell>{format(purchase.loadingDate, "dd/MM/yyyy")}</TableCell>
+                <TableCell>{format(purchase.unloadingDate, "dd/MM/yyyy")}</TableCell>
                 <TableCell className="text-right">{purchase.quantity.toLocaleString('en-IN')}</TableCell>
                 <TableCell className="text-right font-medium">₹{purchase.amount.toLocaleString('en-IN')}</TableCell>
               </TableRow>

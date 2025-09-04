@@ -38,11 +38,14 @@ export type Stock = {
 
 export type Purchase = {
     id: string;
-    date: Date;
+    invoice: string;
+    tankerNumber: string;
+    transporter: string;
+    loadingDate: Date;
+    unloadingDate: Date;
     supplier: string;
     fuelType: 'Petrol' | 'Diesel';
     quantity: number;
-    invoice: string;
     amount: number;
 }
 
@@ -80,8 +83,8 @@ export const stockData: Stock[] = [
 ];
 
 export const purchaseData: Purchase[] = [
-    { id: 'p1', date: new Date(2023, 3, 28), supplier: 'HPCL', fuelType: 'Petrol', quantity: 5000, invoice: 'INV-001', amount: 480000 },
-    { id: 'p2', date: new Date(2023, 3, 29), supplier: 'IOCL', fuelType: 'Diesel', quantity: 7000, invoice: 'INV-002', amount: 630000 },
+    { id: 'p1', invoice: 'INV-001', tankerNumber: 'MH04AB1234', transporter: 'Sharma Transports', loadingDate: new Date(2023, 3, 27), unloadingDate: new Date(2023, 3, 28), supplier: 'HPCL', fuelType: 'Petrol', quantity: 5000, amount: 480000 },
+    { id: 'p2', invoice: 'INV-002', tankerNumber: 'GJ01CD5678', transporter: 'Verma Logistics', loadingDate: new Date(2023, 3, 28), unloadingDate: new Date(2023, 3, 29), supplier: 'IOCL', fuelType: 'Diesel', quantity: 7000, amount: 630000 },
 ]
 
 export const creditData: Credit[] = [
