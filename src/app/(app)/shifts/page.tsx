@@ -78,6 +78,7 @@ const formSchema = z.object({
   shift: z.enum(["Morning", "Evening", "Night"]),
   staffName: z.string().min(1, { message: "Staff name is required." }),
   nozzleReadings: z.array(nozzleReadingSchema).min(1, "At least one nozzle reading is required."),
+  cashDeposit: z.coerce.number().optional().default(0),
   card: z.coerce.number().optional().default(0),
   upi: z.coerce.number().optional().default(0),
   creditSales: z.array(creditSaleSchema).optional(),
@@ -141,7 +142,8 @@ function ShiftFormContents() {
     }, [formValues.nozzleReadings]);
     
     const totalSales = petrolAmount + dieselAmount;
-    const grossReceivable = totalSales;
+    const cashDeposit = formValues.cashDeposit || 0;
+    const grossReceivable = totalSales + cashDeposit;
 
     const cardAmount = formValues.card || 0;
     const upiAmount = formValues.upi || 0;
@@ -154,7 +156,7 @@ function ShiftFormContents() {
     const notes = formValues.notes || {};
     const actualCash = React.useMemo(() => (notes.n2000 * 2000) + (notes.n500 * 500) + (notes.n200 * 200) + (notes.n100 * 100) + (notes.n50 * 50) + (notes.n20 * 20) + (notes.n10 * 10) + (notes.coins || 0), [notes]);
     
-    const difference = expectedCash - actualCash;
+    const difference = actualCash - expectedCash;
 
 
     return (
@@ -365,6 +367,23 @@ function ShiftFormContents() {
                     </CardContent>
                 </Card>
             </div>
+            
+            <Card>
+                <CardHeader>
+                    <CardTitle>Deposits</CardTitle>
+                    <CardDescription>Log any cash deposits made during the shift.</CardDescription>
+                </CardHeader>
+                <CardContent className="space-y-4">
+                    <FormField control={control} name="cashDeposit" render={({ field }) => (
+                        <FormItem>
+                            <FormLabel>Cash Deposit Amount</FormLabel>
+                            <FormControl><Input type="number" placeholder="0.00" {...field} /></FormControl>
+                            <FormMessage />
+                        </FormItem>
+                    )} />
+                </CardContent>
+            </Card>
+            
              <Card>
                 <CardHeader>
                     <CardTitle>Credit Sales</CardTitle>
@@ -584,6 +603,10 @@ function ShiftFormContents() {
                         <span >Total Sales</span>
                         <span>₹{totalSales.toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</span>
                     </div>
+                     <div className="flex justify-between">
+                        <span className="text-muted-foreground">Cash Deposit</span>
+                        <span className="text-green-500">+ ₹{cashDeposit.toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</span>
+                    </div>
 
                     <Separator className="my-2" />
 
@@ -629,10 +652,10 @@ function ShiftFormContents() {
                     <Separator className="my-2" />
 
                     <div className="flex justify-between font-bold text-lg">
-                        <span className={cn(difference !== 0 && (difference > 0 ? "text-destructive" : "text-green-500"))}>
+                        <span className={cn(difference !== 0 && (difference < 0 ? "text-destructive" : "text-green-500"))}>
                             Short / Excess
                         </span>
-                        <span className={cn(difference !== 0 && (difference > 0 ? "text-destructive" : "text-green-500"))}>
+                        <span className={cn(difference !== 0 && (difference < 0 ? "text-destructive" : "text-green-500"))}>
                           {difference.toLocaleString('en-IN', { style: 'currency', currency: 'INR' })}
                         </span>
                     </div>
@@ -665,6 +688,7 @@ export default function ShiftPage() {
                 closingReading: 0,
                 rate: n.fuelType === 'Petrol' ? rates.petrol : rates.diesel,
             })),
+            cashDeposit: 0,
             card: 0,
             upi: 0,
             creditSales: [],
@@ -700,3 +724,4 @@ export default function ShiftPage() {
   )
 }
 
+    
