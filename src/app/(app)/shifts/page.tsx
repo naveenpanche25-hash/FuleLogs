@@ -1,5 +1,4 @@
 
-
 "use client";
 
 import { useForm, useWatch, useFormContext, useFieldArray, Controller } from "react-hook-form";
@@ -528,7 +527,7 @@ function ShiftFormContents() {
             </Card>
             <Card>
                 <CardHeader>
-                    <CardTitle>Deposits & Payments</CardTitle>
+                    <CardTitle>Deposits &amp; Payments</CardTitle>
                     <CardDescription>Log cash deposits and other payments made.</CardDescription>
                 </CardHeader>
                 <CardContent>
