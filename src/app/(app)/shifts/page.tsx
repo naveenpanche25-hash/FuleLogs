@@ -83,7 +83,6 @@ const formSchema = z.object({
   creditSales: z.array(creditSaleSchema).optional(),
   expenses: z.array(expenseSchema).optional(),
   payments: z.array(paymentSchema).optional(),
-  cashDeposit: z.coerce.number().optional().default(0),
   notes: z.object({
     n2000: z.coerce.number().optional().default(0),
     n500: z.coerce.number().optional().default(0),
@@ -142,8 +141,7 @@ function ShiftFormContents() {
     }, [formValues.nozzleReadings]);
     
     const totalSales = petrolAmount + dieselAmount;
-    const cashDeposit = formValues.cashDeposit || 0;
-    const grossReceivable = totalSales + cashDeposit;
+    const grossReceivable = totalSales;
 
     const cardAmount = formValues.card || 0;
     const upiAmount = formValues.upi || 0;
@@ -513,14 +511,10 @@ function ShiftFormContents() {
             </Card>
             <Card>
                 <CardHeader>
-                    <CardTitle>Deposits &amp; Payments</CardTitle>
-                    <CardDescription>Log cash deposits and other payments made.</CardDescription>
+                    <CardTitle>Payments</CardTitle>
+                    <CardDescription>Log other payments made during the shift.</CardDescription>
                 </CardHeader>
                 <CardContent>
-                    <FormField control={control} name="cashDeposit" render={({ field }) => (
-                        <FormItem className="mb-6"><FormLabel>Cash Deposit (Inflow)</FormLabel><FormControl><Input type="number" placeholder="0.00" {...field} /></FormControl><FormMessage /></FormItem>
-                    )} />
-                    
                     <Label>Other Payments (Outflow)</Label>
                     <div className="space-y-4 mt-2">
                         {paymentFields.map((field, index) => (
@@ -589,10 +583,6 @@ function ShiftFormContents() {
                     <div className="flex justify-between font-semibold">
                         <span >Total Sales</span>
                         <span>₹{totalSales.toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</span>
-                    </div>
-                     <div className="flex justify-between">
-                        <span className="text-muted-foreground">Cash Deposit</span>
-                         <span className="font-medium text-green-500">+ ₹{cashDeposit.toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</span>
                     </div>
 
                     <Separator className="my-2" />
@@ -680,7 +670,6 @@ export default function ShiftPage() {
             creditSales: [],
             expenses: [],
             payments: [],
-            cashDeposit: 0,
             notes: {
                 n2000: 0,
                 n500: 0,
@@ -711,4 +700,3 @@ export default function ShiftPage() {
   )
 }
 
-    
