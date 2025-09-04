@@ -110,7 +110,7 @@ export default function SettingsPage() {
           <CardContent className="space-y-6">
             <div className="space-y-4 rounded-lg border p-4">
                  <h3 className="font-semibold">Invite New Staff</h3>
-                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
                     <div className="space-y-2">
                         <Label htmlFor="staff-name">Staff Name</Label>
                         <Input id="staff-name" placeholder="e.g., John Doe" />
@@ -118,6 +118,10 @@ export default function SettingsPage() {
                     <div className="space-y-2">
                         <Label htmlFor="staff-email">Email</Label>
                         <Input id="staff-email" type="email" placeholder="e.g., john.d@example.com" />
+                    </div>
+                    <div className="space-y-2">
+                        <Label htmlFor="staff-phone">Phone Number</Label>
+                        <Input id="staff-phone" type="tel" placeholder="e.g., 919876543210" />
                     </div>
                      <div className="space-y-2">
                         <Label htmlFor="staff-role">Role</Label>
@@ -136,6 +140,7 @@ export default function SettingsPage() {
                         <TableRow>
                             <TableHead>User</TableHead>
                             <TableHead>Email</TableHead>
+                            <TableHead>Phone</TableHead>
                             <TableHead>Role</TableHead>
                             <TableHead className="text-right">Actions</TableHead>
                         </TableRow>
@@ -153,6 +158,7 @@ export default function SettingsPage() {
                                     </div>
                                 </TableCell>
                                 <TableCell className="text-muted-foreground">{staff.email}</TableCell>
+                                <TableCell className="text-muted-foreground">{staff.phone}</TableCell>
                                 <TableCell>
                                     <Badge variant={staff.role === 'Admin' ? 'destructive' : 'secondary'}>{staff.role}</Badge>
                                 </TableCell>

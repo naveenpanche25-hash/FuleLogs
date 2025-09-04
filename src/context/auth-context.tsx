@@ -10,6 +10,7 @@ type User = {
   name: string;
   role: UserRole;
   email: string;
+  phone: string;
 };
 
 interface AuthContextType {

@@ -30,7 +30,7 @@ export default function LoginPage() {
     const userToLogin = staffData.find(staff => staff.email === email);
 
     if (userToLogin) {
-      login({ name: userToLogin.name, role: userToLogin.role, email: userToLogin.email });
+      login({ name: userToLogin.name, role: userToLogin.role, email: userToLogin.email, phone: userToLogin.phone });
       router.push('/');
     } else {
         toast({
