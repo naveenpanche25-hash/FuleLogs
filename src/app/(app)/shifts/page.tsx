@@ -125,38 +125,40 @@ function ShiftFormContents() {
     const formValues = useWatch({ control });
 
     // --- CALCULATIONS ---
-
-    const { petrolLitresSold, dieselLitresSold } = formValues.nozzleReadings?.reduce((acc, reading) => {
+    const { petrolLitresSold, petrolAmount, dieselLitresSold, dieselAmount } = formValues.nozzleReadings?.reduce((acc, reading) => {
         const sold = (reading.closingReading || 0) - (reading.openingReading || 0);
         if (sold > 0) {
+            const amount = sold * (reading.rate || 0);
             if (reading.fuelType === 'Petrol') {
                 acc.petrolLitresSold += sold;
+                acc.petrolAmount += amount;
             } else if (reading.fuelType === 'Diesel') {
                 acc.dieselLitresSold += sold;
+                acc.dieselAmount += amount;
             }
         }
         return acc;
-    }, { petrolLitresSold: 0, dieselLitresSold: 0 }) || { petrolLitresSold: 0, dieselLitresSold: 0 };
-
-    const totalSalesAmount = formValues.nozzleReadings?.reduce((acc, reading) => {
-        const sold = (reading.closingReading || 0) - (reading.openingReading || 0);
-        const amount = sold * (reading.rate || 0);
-        return acc + (amount > 0 ? amount : 0);
-    }, 0) || 0;
+    }, { petrolLitresSold: 0, petrolAmount: 0, dieselLitresSold: 0, dieselAmount: 0 }) || { petrolLitresSold: 0, petrolAmount: 0, dieselLitresSold: 0, dieselAmount: 0 };
     
+    const totalSalesAmount = petrolAmount + dieselAmount;
+    
+    const cashDeposit = formValues.cashDeposit || 0;
+    const grossReceivable = totalSalesAmount + cashDeposit;
+
+    const cardAmount = formValues.card || 0;
+    const upiAmount = formValues.upi || 0;
+    const totalCredit = formValues.creditSales?.reduce((acc, sale) => acc + (sale.amount || 0), 0) || 0;
     const totalExpenses = formValues.expenses?.reduce((acc, expense) => acc + (expense.amount || 0), 0) || 0;
     const totalPayments = formValues.payments?.reduce((acc, payment) => acc + (payment.amount || 0), 0) || 0;
-    const totalCredit = formValues.creditSales?.reduce((acc, sale) => acc + (sale.amount || 0), 0) || 0;
-    const cashDeposit = formValues.cashDeposit || 0;
+
+    const totalDeductions = cardAmount + upiAmount + totalCredit + totalExpenses + totalPayments;
+
+    const expectedCash = grossReceivable - totalDeductions;
 
     const notes = formValues.notes || {};
-    const cashFromNotes = (notes.n2000 * 2000) + (notes.n500 * 500) + (notes.n200 * 200) + (notes.n100 * 100) + (notes.n50 * 50) + (notes.n20 * 20) + (notes.n10 * 10) + (notes.coins || 0);
+    const actualCash = (notes.n2000 * 2000) + (notes.n500 * 500) + (notes.n200 * 200) + (notes.n100 * 100) + (notes.n50 * 50) + (notes.n20 * 20) + (notes.n10 * 10) + (notes.coins || 0);
 
-    const totalCollection = cashFromNotes + (formValues.card || 0) + (formValues.upi || 0) + totalCredit + cashDeposit;
-    const difference = totalCollection - totalSalesAmount;
-    
-    const finalBalance = cashFromNotes - totalExpenses - totalPayments;
-
+    const difference = actualCash - expectedCash;
 
     return (
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
@@ -361,7 +363,7 @@ function ShiftFormContents() {
                         </div>
                         <div className="flex justify-between items-center pt-2">
                             <span className="text-muted-foreground text-sm">Total Cash</span>
-                            <span className="font-bold">₹{cashFromNotes.toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</span>
+                            <span className="font-bold">₹{actualCash.toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</span>
                         </div>
                     </CardContent>
                 </Card>
@@ -573,49 +575,70 @@ function ShiftFormContents() {
                     <CardTitle>Shift Summary</CardTitle>
                     <CardDescription>A real-time summary of this shift's performance.</CardDescription>
                 </CardHeader>
-                <CardContent className="space-y-4">
-                     <div className="flex justify-between items-center">
-                        <span className="text-muted-foreground">Petrol Sold</span>
-                        <div className="flex items-center gap-2 font-medium">
-                           <span>{petrolLitresSold.toFixed(2)} L</span>
-                        </div>
+                <CardContent className="space-y-2 text-sm">
+                     <div className="flex justify-between">
+                        <span className="text-muted-foreground">Petrol Sales ({petrolLitresSold.toFixed(2)} L)</span>
+                        <span className="font-medium">₹{petrolAmount.toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</span>
                     </div>
-                    <div className="flex justify-between items-center">
-                        <span className="text-muted-foreground">Diesel Sold</span>
-                        <div className="flex items-center gap-2 font-medium">
-                           <span>{dieselLitresSold.toFixed(2)} L</span>
-                        </div>
+                    <div className="flex justify-between">
+                        <span className="text-muted-foreground">Diesel Sales ({dieselLitresSold.toFixed(2)} L)</span>
+                         <span className="font-medium">₹{dieselAmount.toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</span>
                     </div>
-                    <div className="flex justify-between items-center font-bold text-lg">
-                        <span >Total Sales</span>
-                        <span>₹{totalSalesAmount.toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</span>
+                    <div className="flex justify-between">
+                        <span className="text-muted-foreground">Cash Deposit</span>
+                         <span className="font-medium text-green-500">+ ₹{cashDeposit.toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</span>
                     </div>
-                    
-                    <Separator />
 
-                     <div className="flex justify-between items-center">
-                        <span className="text-muted-foreground">Total Collections</span>
-                        <span>₹{totalCollection.toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</span>
+                    <Separator className="my-2" />
+
+                    <div className="flex justify-between font-semibold text-base">
+                        <span >Gross Receivable</span>
+                        <span>₹{grossReceivable.toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</span>
                     </div>
-                    <div className="flex justify-between items-center font-medium">
-                        <span className={cn(difference !== 0 && "text-destructive font-bold")}>Short / Excess</span>
-                        <span className={cn(difference > 0 ? "text-green-500" : difference < 0 ? "text-destructive" : "", "font-bold")}>
-                            {difference.toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2})}
-                        </span>
+
+                    <Separator className="my-2" />
+                    
+                    <div className="flex justify-between">
+                        <span className="text-muted-foreground">Card Sales</span>
+                        <span className="text-red-500">- ₹{cardAmount.toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</span>
                     </div>
-                     <Separator />
-                      <div className="flex justify-between items-center">
+                     <div className="flex justify-between">
+                        <span className="text-muted-foreground">UPI Sales</span>
+                        <span className="text-red-500">- ₹{upiAmount.toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</span>
+                    </div>
+                     <div className="flex justify-between">
+                        <span className="text-muted-foreground">Credit Sales</span>
+                        <span className="text-red-500">- ₹{totalCredit.toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</span>
+                    </div>
+                     <div className="flex justify-between">
                         <span className="text-muted-foreground">Expenses</span>
                         <span className="text-red-500">- ₹{totalExpenses.toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</span>
                     </div>
-                     <div className="flex justify-between items-center">
+                     <div className="flex justify-between">
                         <span className="text-muted-foreground">Payments</span>
                         <span className="text-red-500">- ₹{totalPayments.toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</span>
                     </div>
-                    <div className="flex justify-between items-center text-xl font-bold">
-                        <span>Net Cash Balance</span>
-                        <span>₹{finalBalance.toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</span>
+                    
+                    <Separator className="my-2" />
+
+                     <div className="flex justify-between font-medium">
+                        <span>Expected Cash</span>
+                        <span>₹{expectedCash.toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</span>
                     </div>
+                     <div className="flex justify-between">
+                        <span className="text-muted-foreground">Actual Cash Counted</span>
+                        <span>₹{actualCash.toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</span>
+                    </div>
+
+                    <Separator className="my-2" />
+
+                    <div className="flex justify-between font-bold text-lg">
+                         <span className={cn(difference !== 0 && "text-destructive")}>Short / Excess</span>
+                        <span className={cn(difference > 0 ? "text-green-500" : difference < 0 ? "text-destructive" : "")}>
+                            {difference.toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2, signDisplay: 'always'})}
+                        </span>
+                    </div>
+
                 </CardContent>
                 <CardFooter>
                      <Button type="submit" className="w-full">Submit Shift Entry</Button>
@@ -679,3 +702,5 @@ export default function ShiftPage() {
     </Form>
   )
 }
+
+    
