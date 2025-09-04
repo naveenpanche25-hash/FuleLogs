@@ -18,7 +18,7 @@ import {
   TabsTrigger,
 } from "@/components/ui/tabs";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { staffData, Staff } from "@/lib/data";
+import { staffData, Staff, nozzleData as initialNozzleData } from "@/lib/data";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { MoreHorizontal, Pencil, Trash2 } from "lucide-react";
@@ -26,9 +26,14 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import React from "react";
 import { useToast } from "@/hooks/use-toast";
 
+type Machine = { id: string; name: string };
+type Nozzle = { id: string; machineId: string; fuelType: 'Petrol' | 'Diesel' };
+type Tank = { id: string; name: string; capacity: number };
 
 export default function SettingsPage() {
     const { toast } = useToast();
+    
+    // Staff State
     const [staffList, setStaffList] = React.useState<Staff[]>(staffData);
     const [newStaff, setNewStaff] = React.useState({
         name: "",
@@ -37,7 +42,25 @@ export default function SettingsPage() {
         role: "Staff" as "Admin" | "Staff",
     });
 
-    const handleInputChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
+    // Machine State
+    const [machines, setMachines] = React.useState<Machine[]>(() => [
+        { id: 'M1', name: 'Machine 1 (Front)'},
+        { id: 'M2', name: 'Machine 2 (Back)'},
+    ]);
+    const [newMachineName, setNewMachineName] = React.useState('');
+
+    // Nozzle State
+    const [nozzles, setNozzles] = React.useState<Nozzle[]>(initialNozzleData.map(n => ({ ...n, machineId: n.machine })));
+    const [newNozzle, setNewNozzle] = React.useState({id: '', machineId: '', fuelType: 'Petrol' as 'Petrol' | 'Diesel'});
+
+    // Tank State
+    const [tanks, setTanks] = React.useState<Tank[]>(() => [
+        { id: 'T1', name: 'Petrol Tank 1', capacity: 20000 },
+        { id: 'T2', name: 'Diesel Tank 1', capacity: 30000 },
+    ]);
+    const [newTank, setNewTank] = React.useState({name: '', capacity: 0});
+
+    const handleStaffInputChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
         const { id, value } = e.target;
         setNewStaff(prev => ({ ...prev, [id]: value }));
     }
@@ -65,6 +88,42 @@ export default function SettingsPage() {
         }
     }
 
+    const handleAddMachine = (e: React.FormEvent) => {
+        e.preventDefault();
+        if (newMachineName) {
+            const newEntry: Machine = {
+                id: `M${machines.length + 1}`,
+                name: newMachineName
+            };
+            setMachines(prev => [...prev, newEntry]);
+            setNewMachineName('');
+            toast({ title: "Machine Added", description: `${newMachineName} has been added.` });
+        }
+    }
+
+    const handleAddNozzle = (e: React.FormEvent) => {
+        e.preventDefault();
+        if(newNozzle.id && newNozzle.machineId) {
+            setNozzles(prev => [...prev, newNozzle]);
+            setNewNozzle({id: '', machineId: '', fuelType: 'Petrol'});
+            toast({ title: "Nozzle Added", description: `Nozzle ${newNozzle.id} has been added.` });
+        }
+    }
+
+    const handleAddTank = (e: React.FormEvent) => {
+        e.preventDefault();
+        if(newTank.name && newTank.capacity > 0) {
+            const newEntry: Tank = {
+                id: `T${tanks.length + 1}`,
+                name: newTank.name,
+                capacity: newTank.capacity
+            };
+            setTanks(prev => [...prev, newEntry]);
+            setNewTank({name: '', capacity: 0});
+            toast({ title: "Tank Added", description: `Tank ${newTank.name} has been added.` });
+        }
+    }
+
 
   return (
     <Tabs defaultValue="staff">
@@ -82,15 +141,38 @@ export default function SettingsPage() {
               Manage the fuel dispensing machines at your station.
             </CardDescription>
           </CardHeader>
-          <CardContent className="space-y-4">
-            <div className="space-y-2">
-              <Label htmlFor="machine-name">Machine Name</Label>
-              <Input
-                id="machine-name"
-                placeholder="e.g., Machine 1 (Front)"
-              />
+          <CardContent className="space-y-6">
+            <form onSubmit={handleAddMachine} className="flex items-end gap-4 rounded-lg border p-4">
+                <div className="flex-1 space-y-2">
+                <Label htmlFor="machine-name">Machine Name</Label>
+                <Input
+                    id="machine-name"
+                    placeholder="e.g., Machine 1 (Front)"
+                    value={newMachineName}
+                    onChange={(e) => setNewMachineName(e.target.value)}
+                />
+                </div>
+                <Button type="submit">Add Machine</Button>
+            </form>
+            <div>
+                 <h3 className="font-semibold mb-4 mt-6">Current Machines</h3>
+                 <Table>
+                    <TableHeader>
+                        <TableRow>
+                            <TableHead>Machine ID</TableHead>
+                            <TableHead>Machine Name</TableHead>
+                        </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                        {machines.map((machine) => (
+                           <TableRow key={machine.id}>
+                               <TableCell className="font-mono">{machine.id}</TableCell>
+                               <TableCell className="font-medium">{machine.name}</TableCell>
+                           </TableRow>
+                        ))}
+                    </TableBody>
+                 </Table>
             </div>
-            <Button>Add Machine</Button>
           </CardContent>
         </Card>
       </TabsContent>
@@ -102,15 +184,53 @@ export default function SettingsPage() {
               Manage the individual nozzles on your machines.
             </CardDescription>
           </CardHeader>
-          <CardContent className="space-y-4">
-             <div className="space-y-2">
-              <Label htmlFor="nozzle-id">Nozzle ID</Label>
-              <Input
-                id="nozzle-id"
-                placeholder="e.g., N1"
-              />
+          <CardContent className="space-y-6">
+             <form onSubmit={handleAddNozzle} className="flex flex-col gap-4 rounded-lg border p-4">
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                    <div className="space-y-2">
+                        <Label htmlFor="nozzle-id">Nozzle ID</Label>
+                        <Input id="nozzle-id" placeholder="e.g., N5" value={newNozzle.id} onChange={(e) => setNewNozzle(p => ({...p, id: e.target.value}))}/>
+                    </div>
+                     <div className="space-y-2">
+                        <Label htmlFor="machine-id">Machine</Label>
+                        <select id="machine-id" value={newNozzle.machineId} onChange={(e) => setNewNozzle(p => ({...p, machineId: e.target.value}))} className="flex h-10 w-full items-center justify-between rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50">
+                            <option value="" disabled>Select Machine</option>
+                            {machines.map(m => <option key={m.id} value={m.id}>{m.name}</option>)}
+                        </select>
+                    </div>
+                     <div className="space-y-2">
+                        <Label htmlFor="nozzle-fuel">Fuel Type</Label>
+                        <select id="nozzle-fuel" value={newNozzle.fuelType} onChange={(e) => setNewNozzle(p => ({...p, fuelType: e.target.value as 'Petrol' | 'Diesel'}))} className="flex h-10 w-full items-center justify-between rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50">
+                            <option value="Petrol">Petrol</option>
+                            <option value="Diesel">Diesel</option>
+                        </select>
+                    </div>
+                </div>
+                <Button type="submit" className="self-start">Add Nozzle</Button>
+            </form>
+             <div>
+                 <h3 className="font-semibold mb-4 mt-6">Current Nozzles</h3>
+                 <Table>
+                    <TableHeader>
+                        <TableRow>
+                            <TableHead>Nozzle ID</TableHead>
+                            <TableHead>Machine</TableHead>
+                            <TableHead>Fuel Type</TableHead>
+                        </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                        {nozzles.map((nozzle) => (
+                           <TableRow key={nozzle.id}>
+                               <TableCell className="font-mono">{nozzle.id}</TableCell>
+                               <TableCell>{machines.find(m => m.id === nozzle.machineId)?.name}</TableCell>
+                               <TableCell>
+                                    <Badge variant={nozzle.fuelType === 'Petrol' ? 'default' : 'secondary'}>{nozzle.fuelType}</Badge>
+                                </TableCell>
+                           </TableRow>
+                        ))}
+                    </TableBody>
+                 </Table>
             </div>
-            <Button>Add Nozzle</Button>
           </CardContent>
         </Card>
       </TabsContent>
@@ -122,23 +242,39 @@ export default function SettingsPage() {
               Manage your underground fuel storage tanks.
             </CardDescription>
           </CardHeader>
-          <CardContent className="space-y-4">
-             <div className="space-y-2">
-              <Label htmlFor="tank-name">Tank Name / ID</Label>
-              <Input
-                id="tank-name"
-                placeholder="e.g., Petrol Tank 1"
-              />
+          <CardContent className="space-y-6">
+            <form onSubmit={handleAddTank} className="flex items-end gap-4 rounded-lg border p-4">
+                <div className="flex-1 space-y-2">
+                    <Label htmlFor="tank-name">Tank Name / ID</Label>
+                    <Input id="tank-name" placeholder="e.g., Petrol Tank 1" value={newTank.name} onChange={e => setNewTank(p => ({...p, name: e.target.value}))}/>
+                </div>
+                <div className="flex-1 space-y-2">
+                    <Label htmlFor="tank-capacity">Capacity (Litres)</Label>
+                    <Input id="tank-capacity" type="number" placeholder="e.g., 20000" value={newTank.capacity || ''} onChange={e => setNewTank(p => ({...p, capacity: parseInt(e.target.value, 10)}))} />
+                </div>
+                <Button type="submit">Add Tank</Button>
+            </form>
+             <div>
+                 <h3 className="font-semibold mb-4 mt-6">Current Tanks</h3>
+                 <Table>
+                    <TableHeader>
+                        <TableRow>
+                            <TableHead>Tank ID</TableHead>
+                            <TableHead>Tank Name</TableHead>
+                             <TableHead className="text-right">Capacity (L)</TableHead>
+                        </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                        {tanks.map((tank) => (
+                           <TableRow key={tank.id}>
+                               <TableCell className="font-mono">{tank.id}</TableCell>
+                               <TableCell className="font-medium">{tank.name}</TableCell>
+                               <TableCell className="text-right">{tank.capacity.toLocaleString('en-IN')}</TableCell>
+                           </TableRow>
+                        ))}
+                    </TableBody>
+                 </Table>
             </div>
-             <div className="space-y-2">
-              <Label htmlFor="tank-capacity">Capacity (Litres)</Label>
-              <Input
-                id="tank-capacity"
-                type="number"
-                placeholder="e.g., 20000"
-              />
-            </div>
-            <Button>Add Tank</Button>
           </CardContent>
         </Card>
       </TabsContent>
@@ -157,19 +293,19 @@ export default function SettingsPage() {
                     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
                         <div className="space-y-2">
                             <Label htmlFor="name">Staff Name</Label>
-                            <Input id="name" placeholder="e.g., John Doe" value={newStaff.name} onChange={handleInputChange} />
+                            <Input id="name" placeholder="e.g., John Doe" value={newStaff.name} onChange={handleStaffInputChange} />
                         </div>
                         <div className="space-y-2">
                             <Label htmlFor="email">Email</Label>
-                            <Input id="email" type="email" placeholder="e.g., john.d@example.com" value={newStaff.email} onChange={handleInputChange} />
+                            <Input id="email" type="email" placeholder="e.g., john.d@example.com" value={newStaff.email} onChange={handleStaffInputChange} />
                         </div>
                         <div className="space-y-2">
                             <Label htmlFor="phone">Phone Number</Label>
-                            <Input id="phone" type="tel" placeholder="e.g., 919876543210" value={newStaff.phone} onChange={handleInputChange} />
+                            <Input id="phone" type="tel" placeholder="e.g., 919876543210" value={newStaff.phone} onChange={handleStaffInputChange} />
                         </div>
                         <div className="space-y-2">
                             <Label htmlFor="role">Role</Label>
-                            <select id="role" value={newStaff.role} onChange={handleInputChange} className="flex h-10 w-full items-center justify-between rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50">
+                            <select id="role" value={newStaff.role} onChange={handleStaffInputChange} className="flex h-10 w-full items-center justify-between rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50">
                                 <option value="Staff">Staff</option>
                                 <option value="Admin">Admin</option>
                             </select>
