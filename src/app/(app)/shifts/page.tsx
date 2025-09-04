@@ -150,13 +150,12 @@ function ShiftFormContents() {
     const totalExpenses = React.useMemo(() => formValues.expenses?.reduce((acc, expense) => acc + (expense.amount || 0), 0) || 0, [formValues.expenses]);
     const totalPayments = React.useMemo(() => formValues.payments?.reduce((acc, payment) => acc + (payment.amount || 0), 0) || 0, [formValues.payments]);
     
-    const grossReceivable = petrolAmount + dieselAmount + cashDeposit;
-    const totalDeductions = cardAmount + upiAmount + totalCredit + totalExpenses + totalPayments;
-    const expectedCash = grossReceivable - totalDeductions;
-    
     const notes = formValues.notes || {};
     const actualCash = React.useMemo(() => (notes.n2000 * 2000) + (notes.n500 * 500) + (notes.n200 * 200) + (notes.n100 * 100) + (notes.n50 * 50) + (notes.n20 * 20) + (notes.n10 * 10) + (notes.coins || 0), [notes]);
     
+    const grossReceivable = petrolAmount + dieselAmount + cashDeposit;
+    const totalDeductions = cardAmount + upiAmount + totalCredit + totalExpenses + totalPayments;
+    const expectedCash = grossReceivable - totalDeductions;
     const difference = expectedCash - actualCash;
 
     return (
@@ -634,7 +633,7 @@ function ShiftFormContents() {
                     <div className="flex justify-between font-bold text-lg">
                          <span className={cn(difference !== 0 && "text-destructive")}>Short / Excess</span>
                         <span className={cn(difference > 0 ? "text-destructive" : difference < 0 ? "text-green-500" : "")}>
-                            {Math.abs(difference).toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2, signDisplay: 'always'})}
+                            {difference.toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2})}
                         </span>
                     </div>
 
@@ -701,5 +700,3 @@ export default function ShiftPage() {
     </Form>
   )
 }
-
-    
