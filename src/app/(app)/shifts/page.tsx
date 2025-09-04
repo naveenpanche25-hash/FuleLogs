@@ -126,21 +126,19 @@ function ShiftFormContents() {
     const formValues = useWatch({ control });
 
     // --- CALCULATIONS ---
-    const { petrolLitresSold, petrolAmount, dieselLitresSold, dieselAmount } = React.useMemo(() => {
+    const { petrolAmount, dieselAmount } = React.useMemo(() => {
         return formValues.nozzleReadings?.reduce((acc, reading) => {
             const sold = (reading.closingReading || 0) - (reading.openingReading || 0);
             if (sold > 0) {
                 const amount = sold * (reading.rate || 0);
                 if (reading.fuelType === 'Petrol') {
-                    acc.petrolLitresSold += sold;
                     acc.petrolAmount += amount;
                 } else if (reading.fuelType === 'Diesel') {
-                    acc.dieselLitresSold += sold;
                     acc.dieselAmount += amount;
                 }
             }
             return acc;
-        }, { petrolLitresSold: 0, petrolAmount: 0, dieselLitresSold: 0, dieselAmount: 0 }) || { petrolLitresSold: 0, petrolAmount: 0, dieselLitresSold: 0, dieselAmount: 0 };
+        }, { petrolAmount: 0, dieselAmount: 0 }) || { petrolAmount: 0, dieselAmount: 0 };
     }, [formValues.nozzleReadings]);
     
     const totalSales = petrolAmount + dieselAmount;
@@ -153,11 +151,7 @@ function ShiftFormContents() {
     const totalExpenses = React.useMemo(() => formValues.expenses?.reduce((acc, expense) => acc + (expense.amount || 0), 0) || 0, [formValues.expenses]);
     const totalPayments = React.useMemo(() => formValues.payments?.reduce((acc, payment) => acc + (payment.amount || 0), 0) || 0, [formValues.payments]);
     
-    const afterCard = grossReceivable - cardAmount;
-    const afterUpi = afterCard - upiAmount;
-    const afterCredit = afterUpi - totalCredit;
-    const afterExpenses = afterCredit - totalExpenses;
-    const expectedCash = afterExpenses - totalPayments;
+    const expectedCash = grossReceivable - cardAmount - upiAmount - totalCredit - totalExpenses - totalPayments;
     
     const notes = formValues.notes || {};
     const actualCash = React.useMemo(() => (notes.n2000 * 2000) + (notes.n500 * 500) + (notes.n200 * 200) + (notes.n100 * 100) + (notes.n50 * 50) + (notes.n20 * 20) + (notes.n10 * 10) + (notes.coins || 0), [notes]);
@@ -582,11 +576,11 @@ function ShiftFormContents() {
                 </CardHeader>
                 <CardContent className="space-y-2 text-sm">
                     <div className="flex justify-between">
-                        <span className="text-muted-foreground">Petrol Sales ({petrolLitresSold.toFixed(2)} L)</span>
+                        <span className="text-muted-foreground">Petrol Sales</span>
                         <span className="font-medium">₹{petrolAmount.toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</span>
                     </div>
                     <div className="flex justify-between">
-                        <span className="text-muted-foreground">Diesel Sales ({dieselLitresSold.toFixed(2)} L)</span>
+                        <span className="text-muted-foreground">Diesel Sales</span>
                          <span className="font-medium">₹{dieselAmount.toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</span>
                     </div>
                     
@@ -614,34 +608,18 @@ function ShiftFormContents() {
                         <span className="text-muted-foreground">Card Sales</span>
                         <span className="text-red-500">- ₹{cardAmount.toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</span>
                     </div>
-                    <div className="flex justify-end text-muted-foreground pr-1">
-                        <span className="text-xs">₹{afterCard.toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</span>
-                    </div>
-
                      <div className="flex justify-between">
                         <span className="text-muted-foreground">UPI Sales</span>
                         <span className="text-red-500">- ₹{upiAmount.toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</span>
                     </div>
-                    <div className="flex justify-end text-muted-foreground pr-1">
-                        <span className="text-xs">₹{afterUpi.toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</span>
-                    </div>
-
                      <div className="flex justify-between">
                         <span className="text-muted-foreground">Credit Sales</span>
                         <span className="text-red-500">- ₹{totalCredit.toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</span>
                     </div>
-                     <div className="flex justify-end text-muted-foreground pr-1">
-                        <span className="text-xs">₹{afterCredit.toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</span>
-                    </div>
-
                      <div className="flex justify-between">
                         <span className="text-muted-foreground">Expenses</span>
                         <span className="text-red-500">- ₹{totalExpenses.toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</span>
                     </div>
-                     <div className="flex justify-end text-muted-foreground pr-1">
-                        <span className="text-xs">₹{afterExpenses.toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</span>
-                    </div>
-                    
                      <div className="flex justify-between">
                         <span className="text-muted-foreground">Payments</span>
                         <span className="text-red-500">- ₹{totalPayments.toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</span>
@@ -732,5 +710,3 @@ export default function ShiftPage() {
     </Form>
   )
 }
-
-    
