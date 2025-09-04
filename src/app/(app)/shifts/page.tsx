@@ -366,7 +366,7 @@ export default function ShiftPage() {
             // In a real app, these would be dynamic
             openingReading: 12345.67, 
             rate: 103.50,
-            closingReading: undefined,
+            closingReading: 0,
             cash: 0,
             card: 0,
             upi: 0,
@@ -391,5 +391,3 @@ export default function ShiftPage() {
     </Form>
   )
 }
-
-    
