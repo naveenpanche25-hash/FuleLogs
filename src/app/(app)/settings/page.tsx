@@ -1,4 +1,5 @@
 
+
 "use client";
 
 import { Button } from "@/components/ui/button";
@@ -21,10 +22,12 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { staffData, Staff, nozzleData as initialNozzleData } from "@/lib/data";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
-import { MoreHorizontal, Pencil, Trash2 } from "lucide-react";
+import { MoreHorizontal, Pencil, Trash2, Upload } from "lucide-react";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import React from "react";
 import { useToast } from "@/hooks/use-toast";
+import Image from "next/image";
+import { useSettings } from "@/context/settings-context";
 
 type Machine = { id: string; name: string };
 type Nozzle = { id: string; machineId: string; fuelType: 'Petrol' | 'Diesel' };
@@ -32,6 +35,12 @@ type Tank = { id: string; name: string; capacity: number };
 
 export default function SettingsPage() {
     const { toast } = useToast();
+    const { settings, setSettings } = useSettings();
+
+    // General Settings State
+    const [pumpName, setPumpName] = React.useState(settings.pumpName);
+    const [company, setCompany] = React.useState(settings.company);
+    const [logo, setLogo] = React.useState(settings.logo);
     
     // Staff State
     const [staffList, setStaffList] = React.useState<Staff[]>(staffData);
@@ -59,6 +68,15 @@ export default function SettingsPage() {
         { id: 'T2', name: 'Diesel Tank 1', capacity: 30000 },
     ]);
     const [newTank, setNewTank] = React.useState({name: '', capacity: 0});
+
+    const handleGeneralSettingsSave = (e: React.FormEvent) => {
+        e.preventDefault();
+        setSettings({ pumpName, company, logo });
+        toast({
+            title: "Settings Saved",
+            description: "Your general settings have been updated.",
+        });
+    };
 
     const handleStaffInputChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
         const { id, value } = e.target;
@@ -126,13 +144,52 @@ export default function SettingsPage() {
 
 
   return (
-    <Tabs defaultValue="staff">
-      <TabsList className="grid w-full grid-cols-4">
+    <Tabs defaultValue="general">
+      <TabsList className="grid w-full grid-cols-5">
+        <TabsTrigger value="general">General</TabsTrigger>
         <TabsTrigger value="machines">Machines</TabsTrigger>
         <TabsTrigger value="nozzles">Nozzles</TabsTrigger>
         <TabsTrigger value="tanks">Fuel Tanks</TabsTrigger>
         <TabsTrigger value="staff">Staff</TabsTrigger>
       </TabsList>
+      <TabsContent value="general">
+          <Card>
+            <CardHeader>
+                <CardTitle>General Settings</CardTitle>
+                <CardDescription>
+                Customize the name, logo, and company for your petrol pump.
+                </CardDescription>
+            </CardHeader>
+            <CardContent>
+                <form onSubmit={handleGeneralSettingsSave} className="space-y-6">
+                    <div className="space-y-2">
+                        <Label htmlFor="pump-name">Petrol Pump Name</Label>
+                        <Input id="pump-name" value={pumpName} onChange={(e) => setPumpName(e.target.value)} placeholder="e.g., Acme Fuel Services" />
+                    </div>
+                     <div className="space-y-2">
+                        <Label htmlFor="company">Company</Label>
+                        <Input id="company" value={company} onChange={(e) => setCompany(e.target.value)} placeholder="e.g., Indian Oil" />
+                    </div>
+                     <div className="space-y-2">
+                        <Label htmlFor="logo-upload">Logo</Label>
+                         <div className="flex items-center gap-6">
+                            <Avatar className="h-20 w-20 rounded-lg">
+                                <AvatarImage src={logo} />
+                                <AvatarFallback className="rounded-lg">
+                                    <Upload />
+                                </AvatarFallback>
+                            </Avatar>
+                            <Button type="button" variant="outline" onClick={() => toast({title: "Feature not available", description: "Logo upload is not available in this prototype."})}>
+                                <Upload className="mr-2 h-4 w-4" />
+                                Upload Logo
+                            </Button>
+                         </div>
+                    </div>
+                    <Button type="submit">Save Changes</Button>
+                </form>
+            </CardContent>
+          </Card>
+      </TabsContent>
       <TabsContent value="machines">
         <Card>
           <CardHeader>

@@ -21,6 +21,7 @@ import { Button } from "./ui/button";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "./ui/collapsible";
 import React from "react";
 import { useAuth } from "@/context/auth-context";
+import { useSettings } from "@/context/settings-context";
 
 
 const navItems = {
@@ -47,6 +48,7 @@ export function AppNav() {
   const pathname = usePathname();
   const [isReportsOpen, setIsReportsOpen] = React.useState(pathname.startsWith('/reports'));
   const { user, logout } = useAuth();
+  const { settings } = useSettings();
 
   const userNavItems = user ? navItems[user.role] : [];
 
@@ -56,11 +58,15 @@ export function AppNav() {
     <>
       <SidebarHeader className="p-4">
         <div className="flex items-center gap-3">
-            <div className="flex size-10 items-center justify-center rounded-lg bg-primary text-primary-foreground">
+            <Avatar className="size-10 rounded-lg">
+              <AvatarImage src={settings.logo} alt={settings.pumpName} />
+              <AvatarFallback className="rounded-lg">
                 <Fuel className="size-6" />
-            </div>
+              </AvatarFallback>
+            </Avatar>
             <div className="flex flex-col">
-                <h2 className="text-lg font-semibold tracking-tight text-sidebar-foreground">FuelLog</h2>
+                <h2 className="text-lg font-semibold tracking-tight text-sidebar-foreground">{settings.pumpName}</h2>
+                <p className="text-xs text-muted-foreground">{settings.company}</p>
             </div>
         </div>
       </SidebarHeader>

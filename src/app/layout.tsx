@@ -1,8 +1,10 @@
+
 import type { Metadata } from 'next';
 import './globals.css';
 import { ThemeProvider } from '@/components/theme-provider';
 import { Toaster } from '@/components/ui/toaster';
 import { AuthProvider } from '@/context/auth-context';
+import { SettingsProvider } from '@/context/settings-context';
 
 export const metadata: Metadata = {
   title: 'FuelLog',
@@ -27,7 +29,9 @@ export default function RootLayout({
       <body className="font-body antialiased">
         <ThemeProvider attribute="class" defaultTheme="system" enableSystem>
             <AuthProvider>
-                {children}
+                <SettingsProvider>
+                    {children}
+                </SettingsProvider>
             </AuthProvider>
           <Toaster />
         </ThemeProvider>
