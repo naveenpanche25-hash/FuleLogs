@@ -1,4 +1,5 @@
 
+
 "use client";
 
 import { useForm, useWatch, useFormContext, useFieldArray, Controller } from "react-hook-form";
@@ -55,6 +56,11 @@ const expenseSchema = z.object({
     amount: z.coerce.number().min(1, "Amount must be > 0."),
 });
 
+const paymentSchema = z.object({
+    description: z.string().min(1, "Description is required."),
+    amount: z.coerce.number().min(1, "Amount must be > 0."),
+});
+
 const formSchema = z.object({
   date: z.date({ required_error: "A date is required." }),
   shift: z.enum(["Morning", "Evening", "Night"]),
@@ -65,6 +71,8 @@ const formSchema = z.object({
   upi: z.coerce.number().optional().default(0),
   credit: z.coerce.number().optional().default(0),
   expenses: z.array(expenseSchema).optional(),
+  payments: z.array(paymentSchema).optional(),
+  cashDeposit: z.coerce.number().optional().default(0),
   notes: z.object({
     n2000: z.coerce.number().optional().default(0),
     n500: z.coerce.number().optional().default(0),
@@ -91,6 +99,11 @@ function ShiftFormContents() {
         name: "expenses",
     });
 
+     const { fields: paymentFields, append: appendPayment, remove: removePayment } = useFieldArray({
+        control,
+        name: "payments",
+    });
+
     const formValues = useWatch({ control });
 
     const totalLitresSold = formValues.nozzleReadings?.reduce((acc, reading) => {
@@ -105,13 +118,16 @@ function ShiftFormContents() {
     }, 0) || 0;
     
     const totalExpenses = formValues.expenses?.reduce((acc, expense) => acc + (expense.amount || 0), 0) || 0;
+    const totalPayments = formValues.payments?.reduce((acc, payment) => acc + (payment.amount || 0), 0) || 0;
 
     const notes = formValues.notes || {};
     const cashFromNotes = (notes.n2000 * 2000) + (notes.n500 * 500) + (notes.n200 * 200) + (notes.n100 * 100) + (notes.n50 * 50) + (notes.n20 * 20) + (notes.n10 * 10) + (notes.coins || 0);
 
     const totalCollection = cashFromNotes + (formValues.card || 0) + (formValues.upi || 0) + (formValues.credit || 0);
     const difference = totalSalesAmount - totalCollection;
-    const finalBalance = totalCollection - totalExpenses;
+    
+    const cashDeposit = formValues.cashDeposit || 0;
+    const finalBalance = totalCollection - totalExpenses - totalPayments - cashDeposit;
 
     return (
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
@@ -404,6 +420,61 @@ function ShiftFormContents() {
                     </Button>
                 </CardContent>
             </Card>
+            <Card>
+                <CardHeader>
+                    <CardTitle>Deposits & Payments</CardTitle>
+                    <CardDescription>Log cash deposits and other payments made.</CardDescription>
+                </CardHeader>
+                <CardContent>
+                    <FormField control={control} name="cashDeposit" render={({ field }) => (
+                        <FormItem className="mb-6"><FormLabel>Cash Deposited</FormLabel><FormControl><Input type="number" placeholder="0.00" {...field} /></FormControl><FormMessage /></FormItem>
+                    )} />
+                    
+                    <Label>Other Payments</Label>
+                    <div className="space-y-4 mt-2">
+                        {paymentFields.map((field, index) => (
+                             <div key={field.id} className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                                <FormField
+                                    control={control}
+                                    name={`payments.${index}.description`}
+                                    render={({ field }) => (
+                                        <FormItem className="sm:col-span-2">
+                                            <FormLabel className="sr-only">Description</FormLabel>
+                                            <FormControl><Input placeholder="e.g., Supplier payment" {...field} /></FormControl>
+                                            <FormMessage />
+                                        </FormItem>
+                                    )}
+                                />
+                                <div className="flex items-end gap-2">
+                                <FormField
+                                    control={control}
+                                    name={`payments.${index}.amount`}
+                                    render={({ field }) => (
+                                        <FormItem className="flex-1">
+                                            <FormLabel className="sr-only">Amount</FormLabel>
+                                            <FormControl><Input type="number" placeholder="0.00" {...field} /></FormControl>
+                                            <FormMessage />
+                                        </FormItem>
+                                    )}
+                                />
+                                    <Button type="button" variant="destructive" size="icon" onClick={() => removePayment(index)}>
+                                        <Trash2 className="h-4 w-4" />
+                                    </Button>
+                                </div>
+                            </div>
+                        ))}
+                    </div>
+                    <Button 
+                        type="button" 
+                        variant="outline" 
+                        size="sm" 
+                        className="mt-4"
+                        onClick={() => appendPayment({ description: '', amount: 0 })}
+                    >
+                        <PlusCircle className="mr-2 h-4 w-4" /> Add Payment
+                    </Button>
+                </CardContent>
+            </Card>
 
           </div>
           <div className="space-y-6">
@@ -429,13 +500,21 @@ function ShiftFormContents() {
                     </div>
                     <Separator />
                     <div className="flex justify-between items-center font-medium">
-                        <span className={cn(difference !== 0 && "text-destructive font-bold")}>Difference</span>
+                        <span className={cn(difference !== 0 && "text-destructive font-bold")}>Short / Excess</span>
                         <span className={cn(difference !== 0 && "text-destructive font-bold")}>₹{difference.toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</span>
                     </div>
                      <Separator />
                       <div className="flex justify-between items-center">
                         <span className="text-muted-foreground">Expenses</span>
                         <span>- ₹{totalExpenses.toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</span>
+                    </div>
+                     <div className="flex justify-between items-center">
+                        <span className="text-muted-foreground">Payments</span>
+                        <span>- ₹{totalPayments.toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</span>
+                    </div>
+                     <div className="flex justify-between items-center">
+                        <span className="text-muted-foreground">Cash Deposit</span>
+                        <span>- ₹{cashDeposit.toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</span>
                     </div>
                     <div className="flex justify-between items-center text-xl font-bold">
                         <span>Net Balance</span>
@@ -466,6 +545,8 @@ export default function ShiftPage() {
             upi: 0,
             credit: 0,
             expenses: [],
+            payments: [],
+            cashDeposit: 0,
             notes: {
                 n2000: 0,
                 n500: 0,
@@ -495,5 +576,3 @@ export default function ShiftPage() {
     </Form>
   )
 }
-
-    
