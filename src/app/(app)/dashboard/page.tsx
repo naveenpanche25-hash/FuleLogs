@@ -1,3 +1,4 @@
+
 "use client"
 
 import { BarChart, CreditCard, Droplets, Wallet } from "lucide-react"
@@ -68,23 +69,17 @@ const paymentChartConfig: ChartConfig = {
   },
   Cash: {
     label: "Cash",
-    color: "hsl(var(--chart-1))",
+    color: "hsl(var(--chart-3))",
   },
   Card: {
     label: "Card",
-    color: "hsl(var(--chart-2))",
+    color: "hsl(var(--chart-4))",
   },
   UPI: {
     label: "UPI",
-    color: "hsl(var(--chart-3))",
+    color: "hsl(var(--chart-5))",
   },
 };
-
-const COLORS = [
-    "hsl(var(--chart-1))",
-    "hsl(var(--chart-2))",
-    "hsl(var(--chart-3))",
-];
 
 export default function DashboardPage() {
   return (
@@ -152,10 +147,10 @@ export default function DashboardPage() {
           <CardContent className="flex justify-center">
             <ChartContainer config={paymentChartConfig} className="h-[250px] w-full max-w-[250px]">
               <RechartsPieChart>
-                <ChartTooltip content={<ChartTooltipContent hideLabel />} />
+                <ChartTooltip content={<ChartTooltipContent hideLabel nameKey="name" />} />
                 <Pie data={chartDataPayment} dataKey="total" nameKey="name" innerRadius={60} strokeWidth={5}>
-                   {chartDataPayment.map((entry, index) => (
-                    <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
+                   {chartDataPayment.map((entry) => (
+                    <Cell key={`cell-${entry.name}`} fill={`hsl(var(--chart-${entry.name === 'Cash' ? '3' : entry.name === 'Card' ? '4' : '5'}))`}/>
                   ))}
                 </Pie>
               </RechartsPieChart>
