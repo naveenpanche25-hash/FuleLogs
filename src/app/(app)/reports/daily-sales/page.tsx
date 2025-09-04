@@ -22,6 +22,7 @@ const petrolData = dailySalesData.filter(d => d.fuelType === 'Petrol');
 const dieselData = dailySalesData.filter(d => d.fuelType === 'Diesel');
 
 function SalesTable({ title, data }: { title: string, data: typeof petrolData }) {
+    let cumulativeSales = 0;
     return (
         <Card>
           <CardHeader>
@@ -48,6 +49,7 @@ function SalesTable({ title, data }: { title: string, data: typeof petrolData })
                 {data.map((record) => {
                   const totalStock = record.openingDipStock + record.receipt;
                   const netSaleByMeter = record.meterSales - record.testing;
+                  cumulativeSales += netSaleByMeter;
                   const variation = netSaleByMeter - record.salesByDip;
                   return (
                     <TableRow key={record.id}>
@@ -58,7 +60,7 @@ function SalesTable({ title, data }: { title: string, data: typeof petrolData })
                       <TableCell className="text-right">{record.meterSales.toLocaleString('en-IN')}</TableCell>
                       <TableCell className="text-right text-red-500">-{record.testing.toLocaleString('en-IN')}</TableCell>
                       <TableCell className="text-right font-medium">{netSaleByMeter.toLocaleString('en-IN')}</TableCell>
-                      <TableCell className="text-right">{record.cumulativeSales.toLocaleString('en-IN')}</TableCell>
+                      <TableCell className="text-right">{cumulativeSales.toLocaleString('en-IN')}</TableCell>
                       <TableCell className="text-right">{record.salesByDip.toLocaleString('en-IN')}</TableCell>
                       <TableCell className={`text-right font-medium ${variation >= 0 ? 'text-green-500' : 'text-red-500'}`}>
                         {variation.toLocaleString('en-IN', { signDisplay: 'always' })}
