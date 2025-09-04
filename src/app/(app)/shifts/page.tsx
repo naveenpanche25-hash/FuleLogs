@@ -122,10 +122,21 @@ function ShiftFormContents() {
 
     const formValues = useWatch({ control });
 
-    const totalLitresSold = formValues.nozzleReadings?.reduce((acc, reading) => {
+    const { petrolLitresSold, dieselLitresSold } = formValues.nozzleReadings?.reduce((acc, reading) => {
         const sold = (reading.closingReading || 0) - (reading.openingReading || 0);
-        return acc + (sold > 0 ? sold : 0);
-    }, 0) || 0;
+        if (sold > 0) {
+            const nozzle = nozzleData.find(n => n.id === reading.nozzleId);
+            if (nozzle) {
+                if (nozzle.fuelType === 'Petrol') {
+                    acc.petrolLitresSold += sold;
+                } else if (nozzle.fuelType === 'Diesel') {
+                    acc.dieselLitresSold += sold;
+                }
+            }
+        }
+        return acc;
+    }, { petrolLitresSold: 0, dieselLitresSold: 0 }) || { petrolLitresSold: 0, dieselLitresSold: 0 };
+
 
     const totalSalesAmount = formValues.nozzleReadings?.reduce((acc, reading) => {
         const sold = (reading.closingReading || 0) - (reading.openingReading || 0);
@@ -593,9 +604,15 @@ function ShiftFormContents() {
                 </CardHeader>
                 <CardContent className="space-y-4">
                      <div className="flex justify-between items-center">
-                        <span className="text-muted-foreground">Litres Sold</span>
+                        <span className="text-muted-foreground">Petrol Sold</span>
                         <div className="flex items-center gap-2 font-medium">
-                           <span>{totalLitresSold.toFixed(2)} L</span> <Fuel className="h-4 w-4 text-muted-foreground" />
+                           <span>{petrolLitresSold.toFixed(2)} L</span>
+                        </div>
+                    </div>
+                    <div className="flex justify-between items-center">
+                        <span className="text-muted-foreground">Diesel Sold</span>
+                        <div className="flex items-center gap-2 font-medium">
+                           <span>{dieselLitresSold.toFixed(2)} L</span>
                         </div>
                     </div>
                     <div className="flex justify-between items-center">
