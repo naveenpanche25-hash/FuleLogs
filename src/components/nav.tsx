@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { CreditCard, Droplets, GasPump, LayoutDashboard, Truck, Users } from "lucide-react";
+import { CreditCard, Droplets, Fuel, LayoutDashboard, Truck, Users } from "lucide-react";
 import {
   SidebarHeader,
   SidebarMenu,
@@ -18,7 +18,7 @@ import { LogOut } from "lucide-react";
 
 const navItems = [
   { href: "/dashboard", icon: LayoutDashboard, label: "Dashboard" },
-  { href: "/sales", icon: GasPump, label: "Daily Sales" },
+  { href: "/sales", icon: Fuel, label: "Daily Sales" },
   { href: "/stock", icon: Droplets, label: "Tank Stock" },
   { href: "/purchases", icon: Truck, label: "Purchases" },
   { href: "/credit", icon: CreditCard, label: "Credit Ledger" },
@@ -33,7 +33,7 @@ export function AppNav() {
       <SidebarHeader className="p-4">
         <div className="flex items-center gap-3">
             <div className="flex size-10 items-center justify-center rounded-lg bg-primary text-primary-foreground">
-                <GasPump className="size-6" />
+                <Fuel className="size-6" />
             </div>
             <div className="flex flex-col">
                 <h2 className="text-lg font-semibold tracking-tight text-sidebar-foreground">FuelLog</h2>
