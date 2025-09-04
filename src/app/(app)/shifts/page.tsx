@@ -56,6 +56,7 @@ const creditSaleSchema = z.object({
     billNumber: z.string().min(1, "Bill No. is required."),
     customerName: z.string().min(1, "Customer is required."),
     vehicleNumber: z.string().optional(),
+    quantity: z.coerce.number().optional(),
     amount: z.coerce.number().min(1, "Amount must be > 0."),
 });
 
@@ -389,7 +390,7 @@ function ShiftFormContents() {
                 <CardContent>
                     <div className="space-y-4">
                         {creditFields.map((field, index) => (
-                             <div key={field.id} className="grid grid-cols-1 sm:grid-cols-4 gap-4 p-4 border rounded-lg">
+                             <div key={field.id} className="grid grid-cols-1 sm:grid-cols-5 gap-4 p-4 border rounded-lg">
                                 <FormField
                                     control={control}
                                     name={`creditSales.${index}.billNumber`}
@@ -434,6 +435,17 @@ function ShiftFormContents() {
                                         </FormItem>
                                     )}
                                 />
+                                <FormField
+                                    control={control}
+                                    name={`creditSales.${index}.quantity`}
+                                    render={({ field }) => (
+                                        <FormItem>
+                                            <FormLabel>Quantity (L)</FormLabel>
+                                            <FormControl><Input type="number" placeholder="0.00" {...field} /></FormControl>
+                                            <FormMessage />
+                                        </FormItem>
+                                    )}
+                                />
                                 <div className="flex items-end gap-2">
                                 <FormField
                                     control={control}
@@ -458,7 +470,7 @@ function ShiftFormContents() {
                         variant="outline" 
                         size="sm" 
                         className="mt-4"
-                        onClick={() => appendCredit({ billNumber: '', customerName: '', vehicleNumber: '', amount: 0 })}
+                        onClick={() => appendCredit({ billNumber: '', customerName: '', vehicleNumber: '', quantity: 0, amount: 0 })}
                     >
                         <PlusCircle className="mr-2 h-4 w-4" /> Add Credit Sale
                     </Button>
