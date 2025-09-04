@@ -1,4 +1,6 @@
 
+"use client";
+
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -16,13 +18,54 @@ import {
   TabsTrigger,
 } from "@/components/ui/tabs";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { staffData } from "@/lib/data";
+import { staffData, Staff } from "@/lib/data";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { MoreHorizontal, Pencil, Trash2 } from "lucide-react";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import React from "react";
+import { useToast } from "@/hooks/use-toast";
+
 
 export default function SettingsPage() {
+    const { toast } = useToast();
+    const [staffList, setStaffList] = React.useState<Staff[]>(staffData);
+    const [newStaff, setNewStaff] = React.useState({
+        name: "",
+        email: "",
+        phone: "",
+        role: "Staff" as "Admin" | "Staff",
+    });
+
+    const handleInputChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
+        const { id, value } = e.target;
+        setNewStaff(prev => ({ ...prev, [id]: value }));
+    }
+
+    const handleInviteStaff = (e: React.FormEvent) => {
+        e.preventDefault();
+        if (newStaff.name && newStaff.email) {
+            const newEntry: Staff = {
+                id: `s${staffList.length + 1}`,
+                ...newStaff,
+                shifts: { Mon: 'Off', Tue: 'Off', Wed: 'Off', Thu: 'Off', Fri: 'Off', Sat: 'Off', Sun: 'Off' }
+            };
+            setStaffList(prev => [...prev, newEntry]);
+            setNewStaff({ name: "", email: "", phone: "", role: "Staff" }); // Reset form
+            toast({
+                title: "Invitation Sent",
+                description: `An invitation has been sent to ${newStaff.name}.`,
+            });
+        } else {
+             toast({
+                title: "Missing Information",
+                description: "Please provide at least a name and email.",
+                variant: "destructive",
+            });
+        }
+    }
+
+
   return (
     <Tabs defaultValue="staff">
       <TabsList className="grid w-full grid-cols-4">
@@ -108,33 +151,35 @@ export default function SettingsPage() {
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-6">
-            <div className="space-y-4 rounded-lg border p-4">
-                 <h3 className="font-semibold">Invite New Staff</h3>
-                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-                    <div className="space-y-2">
-                        <Label htmlFor="staff-name">Staff Name</Label>
-                        <Input id="staff-name" placeholder="e.g., John Doe" />
+            <form onSubmit={handleInviteStaff}>
+                <div className="space-y-4 rounded-lg border p-4">
+                    <h3 className="font-semibold">Invite New Staff</h3>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                        <div className="space-y-2">
+                            <Label htmlFor="name">Staff Name</Label>
+                            <Input id="name" placeholder="e.g., John Doe" value={newStaff.name} onChange={handleInputChange} />
+                        </div>
+                        <div className="space-y-2">
+                            <Label htmlFor="email">Email</Label>
+                            <Input id="email" type="email" placeholder="e.g., john.d@example.com" value={newStaff.email} onChange={handleInputChange} />
+                        </div>
+                        <div className="space-y-2">
+                            <Label htmlFor="phone">Phone Number</Label>
+                            <Input id="phone" type="tel" placeholder="e.g., 919876543210" value={newStaff.phone} onChange={handleInputChange} />
+                        </div>
+                        <div className="space-y-2">
+                            <Label htmlFor="role">Role</Label>
+                            <select id="role" value={newStaff.role} onChange={handleInputChange} className="flex h-10 w-full items-center justify-between rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50">
+                                <option value="Staff">Staff</option>
+                                <option value="Admin">Admin</option>
+                            </select>
+                        </div>
                     </div>
-                    <div className="space-y-2">
-                        <Label htmlFor="staff-email">Email</Label>
-                        <Input id="staff-email" type="email" placeholder="e.g., john.d@example.com" />
-                    </div>
-                    <div className="space-y-2">
-                        <Label htmlFor="staff-phone">Phone Number</Label>
-                        <Input id="staff-phone" type="tel" placeholder="e.g., 919876543210" />
-                    </div>
-                     <div className="space-y-2">
-                        <Label htmlFor="staff-role">Role</Label>
-                        <select id="staff-role" className="flex h-10 w-full items-center justify-between rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50">
-                            <option>Staff</option>
-                            <option>Admin</option>
-                        </select>
-                    </div>
-                 </div>
-                <Button>Send Invitation</Button>
-            </div>
+                    <Button type="submit">Send Invitation</Button>
+                </div>
+            </form>
             <div>
-                 <h3 className="font-semibold mb-4">Current Staff</h3>
+                 <h3 className="font-semibold mb-4 mt-6">Current Staff</h3>
                  <Table>
                     <TableHeader>
                         <TableRow>
@@ -146,7 +191,7 @@ export default function SettingsPage() {
                         </TableRow>
                     </TableHeader>
                     <TableBody>
-                        {staffData.map((staff) => (
+                        {staffList.map((staff) => (
                             <TableRow key={staff.id}>
                                 <TableCell>
                                     <div className="flex items-center gap-3">
