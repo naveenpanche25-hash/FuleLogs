@@ -7,7 +7,25 @@ export type Sale = {
   litres: number;
   rate: number;
   amount: number;
-  paymentMode: 'Cash' | 'Card' | 'UPI';
+  paymentMode: 'Cash' | 'Card' | 'UPI' | 'Credit';
+};
+
+export type ShiftEntry = {
+    id: string;
+    date: Date;
+    shift: 'Morning' | 'Evening' | 'Night';
+    staffName: string;
+    machine: string;
+    nozzle: string;
+    fuelType: 'Petrol' | 'Diesel';
+    openingReading: number;
+    closingReading: number;
+    rate: number;
+    cash: number;
+    card: number;
+    upi: number;
+    credit: number;
+    expenses: number;
 };
 
 export type Stock = {
@@ -78,4 +96,11 @@ export const staffData: Staff[] = [
     { id: 's2', name: 'Jane Smith', shifts: { Mon: 'Evening', Tue: 'Evening', Wed: 'Off', Thu: 'Off', Fri: 'Morning', Sat: 'Morning', Sun: 'Evening' } },
     { id: 's3', name: 'Mike Ross', shifts: { Mon: 'Off', Tue: 'Off', Wed: 'Night', Thu: 'Night', Fri: 'Night', Sat: 'Night', Sun: 'Night' } },
     { id: 's4', name: 'Rachel Zane', shifts: { Mon: 'Morning', Tue: 'Evening', Wed: 'Morning', Thu: 'Evening', Fri: 'Morning', Sat: 'Evening', Sun: 'Off' } },
+]
+
+export const nozzleData = [
+    {id: 'N1', machine: 'M1', fuelType: 'Petrol'},
+    {id: 'N2', machine: 'M1', fuelType: 'Petrol'},
+    {id: 'N3', machine: 'M2', fuelType: 'Diesel'},
+    {id: 'N4', machine: 'M2', fuelType: 'Diesel'},
 ]

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { CreditCard, Droplets, Fuel, LayoutDashboard, Truck, Users, Settings } from "lucide-react";
+import { CreditCard, Droplets, Fuel, LayoutDashboard, Truck, Users, Settings, ClipboardList } from "lucide-react";
 import {
   SidebarHeader,
   SidebarMenu,
@@ -19,6 +19,7 @@ import { LogOut } from "lucide-react";
 const navItems = [
   { href: "/dashboard", icon: LayoutDashboard, label: "Dashboard" },
   { href: "/sales", icon: Fuel, label: "Daily Sales" },
+  { href: "/shifts", icon: ClipboardList, label: "Shift Entry" },
   { href: "/stock", icon: Droplets, label: "Tank Stock" },
   { href: "/purchases", icon: Truck, label: "Purchases" },
   { href: "/credit", icon: CreditCard, label: "Credit Ledger" },

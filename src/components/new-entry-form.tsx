@@ -38,7 +38,7 @@ const formSchema = z.object({
   fuelType: z.enum(["Petrol", "Diesel"]),
   litres: z.coerce.number().min(0.01, { message: "Litres must be greater than 0." }),
   rate: z.coerce.number().min(1, { message: "Rate must be greater than 0." }),
-  paymentMode: z.enum(["Cash", "Card", "UPI"]),
+  paymentMode: z.enum(["Cash", "Card", "UPI", "Credit"]),
 });
 
 export function NewEntryForm() {
@@ -213,6 +213,7 @@ export function NewEntryForm() {
                         <SelectItem value="Cash">Cash</SelectItem>
                         <SelectItem value="Card">Card</SelectItem>
                         <SelectItem value="UPI">UPI</SelectItem>
+                        <SelectItem value="Credit">Credit</SelectItem>
                     </SelectContent>
                 </Select>
                 <FormMessage />
