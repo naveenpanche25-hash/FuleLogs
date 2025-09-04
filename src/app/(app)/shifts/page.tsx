@@ -47,11 +47,11 @@ const formSchema = z.object({
   openingReading: z.coerce.number().min(0, "Opening reading is required."),
   closingReading: z.coerce.number().min(0, "Closing reading is required."),
   rate: z.coerce.number().min(1, "Rate is required."),
-  cash: z.coerce.number().optional(),
-  card: z.coerce.number().optional(),
-  upi: z.coerce.number().optional(),
-  credit: z.coerce.number().optional(),
-  expenses: z.coerce.number().optional(),
+  cash: z.coerce.number().optional().default(0),
+  card: z.coerce.number().optional().default(0),
+  upi: z.coerce.number().optional().default(0),
+  credit: z.coerce.number().optional().default(0),
+  expenses: z.coerce.number().optional().default(0),
 }).refine(data => data.closingReading >= data.openingReading, {
     message: "Closing reading must be greater than or equal to opening reading.",
     path: ["closingReading"],
@@ -65,7 +65,7 @@ function ShiftFormContents() {
     const closingReading = useWatch({ control, name: "closingReading" }) || 0;
     const rate = useWatch({ control, name: "rate" }) || 0;
 
-    const litresSold = closingReading - openingReading;
+    const litresSold = closingReading > 0 ? closingReading - openingReading : 0;
     const totalAmount = litresSold * rate;
 
     const cash = useWatch({ control, name: "cash" }) || 0;
@@ -83,7 +83,10 @@ function ShiftFormContents() {
           <div className="lg:col-span-2 space-y-6">
             <Card>
                 <CardHeader>
-                    <CardTitle>Shift Details</CardTitle>
+                    <CardTitle>Your Shift Details</CardTitle>
+                    <CardDescription>
+                        These details are set by the admin. Your task is to enter the closing reading and payment collections.
+                    </CardDescription>
                 </CardHeader>
                 <CardContent className="grid sm:grid-cols-2 gap-6">
                      <FormField
@@ -101,6 +104,7 @@ function ShiftFormContents() {
                                         "pl-3 text-left font-normal",
                                         !field.value && "text-muted-foreground"
                                     )}
+                                    disabled
                                     >
                                     {field.value ? (
                                         format(field.value, "PPP")
@@ -117,9 +121,7 @@ function ShiftFormContents() {
                                     selected={field.value}
                                     onSelect={field.onChange}
                                     defaultMonth={field.value}
-                                    disabled={(date) =>
-                                    date > new Date() || date < new Date("2020-01-01")
-                                    }
+                                    disabled
                                     initialFocus
                                 />
                                 </PopoverContent>
@@ -134,7 +136,7 @@ function ShiftFormContents() {
                         render={({ field }) => (
                             <FormItem>
                             <FormLabel>Shift</FormLabel>
-                            <Select onValueChange={field.onChange} defaultValue={field.value}>
+                            <Select onValueChange={field.onChange} defaultValue={field.value} disabled>
                                 <FormControl>
                                 <SelectTrigger>
                                     <SelectValue placeholder="Select a shift" />
@@ -156,7 +158,7 @@ function ShiftFormContents() {
                         render={({ field }) => (
                             <FormItem>
                             <FormLabel>Staff Member</FormLabel>
-                            <Select onValueChange={field.onChange} defaultValue={field.value}>
+                            <Select onValueChange={field.onChange} defaultValue={field.value} disabled>
                                 <FormControl>
                                 <SelectTrigger>
                                     <SelectValue placeholder="Select staff member" />
@@ -178,7 +180,7 @@ function ShiftFormContents() {
                         render={({ field }) => (
                             <FormItem>
                             <FormLabel>Nozzle</FormLabel>
-                            <Select onValueChange={field.onChange} defaultValue={field.value}>
+                            <Select onValueChange={field.onChange} defaultValue={field.value} disabled>
                                 <FormControl>
                                 <SelectTrigger>
                                     <SelectValue placeholder="Select a nozzle" />
@@ -200,6 +202,7 @@ function ShiftFormContents() {
             <Card>
                 <CardHeader>
                     <CardTitle>Meter Readings & Sales</CardTitle>
+                    <CardDescription>Enter the closing meter reading for your nozzle.</CardDescription>
                 </CardHeader>
                 <CardContent className="grid sm:grid-cols-2 lg:grid-cols-4 gap-6">
                     <FormField
@@ -209,7 +212,7 @@ function ShiftFormContents() {
                         <FormItem>
                             <FormLabel>Opening Reading</FormLabel>
                             <FormControl>
-                                <Input type="number" {...field} />
+                                <Input type="number" {...field} disabled />
                             </FormControl>
                             <FormMessage />
                         </FormItem>
@@ -221,7 +224,7 @@ function ShiftFormContents() {
                         <FormItem>
                             <FormLabel>Closing Reading</FormLabel>
                             <FormControl>
-                                <Input type="number" {...field} />
+                                <Input type="number" {...field} placeholder="Enter closing reading" />
                             </FormControl>
                             <FormMessage />
                         </FormItem>
@@ -239,7 +242,7 @@ function ShiftFormContents() {
                         <FormItem>
                             <FormLabel>Rate</FormLabel>
                             <FormControl>
-                                <Input type="number" {...field} />
+                                <Input type="number" {...field} disabled />
                             </FormControl>
                             <FormMessage />
                         </FormItem>
@@ -250,6 +253,7 @@ function ShiftFormContents() {
             <Card>
                  <CardHeader>
                     <CardTitle>Collections & Expenses</CardTitle>
+                    <CardDescription>Enter the total amount collected for each payment type and any expenses.</CardDescription>
                 </CardHeader>
                 <CardContent className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
                     <FormField
@@ -257,7 +261,7 @@ function ShiftFormContents() {
                       name="cash"
                       render={({ field }) => (
                         <FormItem>
-                            <FormLabel>Cash</FormLabel>
+                            <FormLabel>Cash Collected</FormLabel>
                             <FormControl>
                                 <Input type="number" placeholder="0.00" {...field} />
                             </FormControl>
@@ -269,7 +273,7 @@ function ShiftFormContents() {
                       name="card"
                       render={({ field }) => (
                         <FormItem>
-                            <FormLabel>Card</FormLabel>
+                            <FormLabel>Card Collected</FormLabel>
                             <FormControl>
                                 <Input type="number" placeholder="0.00" {...field} />
                             </FormControl>
@@ -281,7 +285,7 @@ function ShiftFormContents() {
                       name="upi"
                       render={({ field }) => (
                         <FormItem>
-                            <FormLabel>UPI</FormLabel>
+                            <FormLabel>UPI Collected</FormLabel>
                             <FormControl>
                                 <Input type="number" placeholder="0.00" {...field} />
                             </FormControl>
@@ -363,7 +367,7 @@ export default function ShiftPage() {
             staffName: staffData[0].name,
             nozzleId: nozzleData[0].id,
             date: new Date(),
-            // In a real app, these would be dynamic
+            // In a real app, these would be dynamic and set by the admin
             openingReading: 12345.67, 
             rate: 103.50,
             closingReading: 0,
