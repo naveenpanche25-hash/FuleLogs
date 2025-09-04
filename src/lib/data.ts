@@ -51,6 +51,14 @@ export type Purchase = {
     amount: number;
 }
 
+export type Customer = {
+    id: string;
+    name: string;
+    phone: string;
+    email: string;
+    address: string;
+}
+
 export type Credit = {
     id: string;
     date: Date;
@@ -103,6 +111,12 @@ export const stockData: Stock[] = [
 export const purchaseData: Purchase[] = [
     { id: 'p1', invoice: 'INV-001', tankerNumber: 'MH04AB1234', transporter: 'Sharma Transports', loadingDate: new Date(2023, 3, 27), unloadingDate: new Date(2023, 3, 28), supplier: 'HPCL', fuelType: 'Petrol', quantity: 5000, amount: 480000 },
     { id: 'p2', invoice: 'INV-002', tankerNumber: 'GJ01CD5678', transporter: 'Verma Logistics', loadingDate: new Date(2023, 3, 28), unloadingDate: new Date(2023, 3, 29), supplier: 'IOCL', fuelType: 'Diesel', quantity: 7000, amount: 630000 },
+]
+
+export const customerData: Customer[] = [
+    { id: 'cust1', name: 'Local Transport Co.', phone: '919876543210', email: 'contact@ltc.com', address: '123 Transport Lane, Mumbai' },
+    { id: 'cust2', name: 'City Cabs', phone: '919123456789', email: 'accounts@citycabs.com', address: '456 Cab Road, Delhi' },
+    { id: 'cust3', name: 'Krishna Travels', phone: '919988776655', email: 'info@krishnatravels.com', address: '789 Pilgrim Way, Varanasi' },
 ]
 
 export const creditData: Credit[] = [
