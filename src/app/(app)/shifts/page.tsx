@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useForm, useWatch, useFormContext } from "react-hook-form";
@@ -201,7 +202,10 @@ function ShiftFormContents() {
                     <CardTitle>Meter Readings & Sales</CardTitle>
                 </CardHeader>
                 <CardContent className="grid sm:grid-cols-2 lg:grid-cols-4 gap-6">
-                    <FormField control={control} name="openingReading" render={({ field }) => (
+                    <FormField
+                      control={control}
+                      name="openingReading"
+                      render={({ field }) => (
                         <FormItem>
                             <FormLabel>Opening Reading</FormLabel>
                             <FormControl>
@@ -210,7 +214,10 @@ function ShiftFormContents() {
                             <FormMessage />
                         </FormItem>
                     )} />
-                     <FormField control={control} name="closingReading" render={({ field }) => (
+                     <FormField
+                      control={control}
+                      name="closingReading"
+                      render={({ field }) => (
                         <FormItem>
                             <FormLabel>Closing Reading</FormLabel>
                             <FormControl>
@@ -225,7 +232,10 @@ function ShiftFormContents() {
                            <span>{litresSold.toFixed(2)} L</span> <Fuel className="h-4 w-4 text-muted-foreground" />
                         </div>
                     </div>
-                     <FormField control={control} name="rate" render={({ field }) => (
+                     <FormField
+                      control={control}
+                      name="rate"
+                      render={({ field }) => (
                         <FormItem>
                             <FormLabel>Rate</FormLabel>
                             <FormControl>
@@ -242,7 +252,10 @@ function ShiftFormContents() {
                     <CardTitle>Collections & Expenses</CardTitle>
                 </CardHeader>
                 <CardContent className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
-                    <FormField control={control} name="cash" render={({ field }) => (
+                    <FormField
+                      control={control}
+                      name="cash"
+                      render={({ field }) => (
                         <FormItem>
                             <FormLabel>Cash</FormLabel>
                             <FormControl>
@@ -251,7 +264,10 @@ function ShiftFormContents() {
                             <FormMessage />
                         </FormItem>
                     )} />
-                    <FormField control={control} name="card" render={({ field }) => (
+                    <FormField
+                      control={control}
+                      name="card"
+                      render={({ field }) => (
                         <FormItem>
                             <FormLabel>Card</FormLabel>
                             <FormControl>
@@ -260,7 +276,10 @@ function ShiftFormContents() {
                             <FormMessage />
                         </FormItem>
                     )} />
-                    <FormField control={control} name="upi" render={({ field }) => (
+                    <FormField
+                      control={control}
+                      name="upi"
+                      render={({ field }) => (
                         <FormItem>
                             <FormLabel>UPI</FormLabel>
                             <FormControl>
@@ -269,7 +288,10 @@ function ShiftFormContents() {
                             <FormMessage />
                         </FormItem>
                     )} />
-                    <FormField control={control} name="credit" render={({ field }) => (
+                    <FormField
+                      control={control}
+                      name="credit"
+                      render={({ field }) => (
                         <FormItem>
                             <FormLabel>Credit Sale</FormLabel>
                             <FormControl>
@@ -278,7 +300,10 @@ function ShiftFormContents() {
                             <FormMessage />
                         </FormItem>
                     )} />
-                    <FormField control={control} name="expenses" render={({ field }) => (
+                    <FormField
+                      control={control}
+                      name="expenses"
+                      render={({ field }) => (
                         <FormItem>
                             <FormLabel>Expenses</FormLabel>
                             <FormControl>
@@ -341,6 +366,12 @@ export default function ShiftPage() {
             // In a real app, these would be dynamic
             openingReading: 12345.67, 
             rate: 103.50,
+            closingReading: undefined,
+            cash: 0,
+            card: 0,
+            upi: 0,
+            credit: 0,
+            expenses: 0,
         },
     });
 
