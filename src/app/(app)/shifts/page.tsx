@@ -144,21 +144,19 @@ function ShiftFormContents() {
     }, [formValues.nozzleReadings]);
     
     const cashDeposit = formValues.cashDeposit || 0;
-    const grossReceivable = petrolAmount + dieselAmount + cashDeposit;
-
     const cardAmount = formValues.card || 0;
     const upiAmount = formValues.upi || 0;
     const totalCredit = React.useMemo(() => formValues.creditSales?.reduce((acc, sale) => acc + (sale.amount || 0), 0) || 0, [formValues.creditSales]);
     const totalExpenses = React.useMemo(() => formValues.expenses?.reduce((acc, expense) => acc + (expense.amount || 0), 0) || 0, [formValues.expenses]);
     const totalPayments = React.useMemo(() => formValues.payments?.reduce((acc, payment) => acc + (payment.amount || 0), 0) || 0, [formValues.payments]);
-
+    
+    const grossReceivable = petrolAmount + dieselAmount + cashDeposit;
     const totalDeductions = cardAmount + upiAmount + totalCredit + totalExpenses + totalPayments;
-
     const expectedCash = grossReceivable - totalDeductions;
-
+    
     const notes = formValues.notes || {};
     const actualCash = React.useMemo(() => (notes.n2000 * 2000) + (notes.n500 * 500) + (notes.n200 * 200) + (notes.n100 * 100) + (notes.n50 * 50) + (notes.n20 * 20) + (notes.n10 * 10) + (notes.coins || 0), [notes]);
-
+    
     const difference = actualCash - expectedCash;
 
     return (
