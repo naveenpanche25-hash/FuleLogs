@@ -653,7 +653,7 @@ function ShiftFormContents() {
 
                     <div className="flex justify-between font-bold text-lg">
                         <span className={cn(difference < 0 && "text-green-500", difference > 0 && "text-red-500")}>
-                           {difference < 0 ? "Excess" : "Short"}
+                           {difference === 0 ? "Difference" : difference < 0 ? "Excess" : "Short"}
                         </span>
                         <span className={cn(difference < 0 && "text-green-500", difference > 0 && "text-red-500")}>
                            ₹{Math.abs(difference).toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2})}
@@ -723,5 +723,3 @@ export default function ShiftPage() {
     </Form>
   )
 }
-
-    
