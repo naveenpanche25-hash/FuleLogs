@@ -38,7 +38,7 @@ import { cn } from "@/lib/utils";
 import { CalendarIcon, Fuel, IndianRupee, PlusCircle, Trash2 } from "lucide-react";
 import { format } from "date-fns";
 import { useToast } from "@/hooks/use-toast";
-import { staffData, nozzleData } from "@/lib/data";
+import { staffData, nozzleData, customerData } from "@/lib/data";
 import { Separator } from "@/components/ui/separator";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 
@@ -50,6 +50,13 @@ const nozzleReadingSchema = z.object({
 }).refine(data => data.closingReading >= data.openingReading, {
     message: "Closing must be >= opening.",
     path: ["closingReading"],
+});
+
+const creditSaleSchema = z.object({
+    billNumber: z.string().min(1, "Bill No. is required."),
+    customerName: z.string().min(1, "Customer is required."),
+    vehicleNumber: z.string().optional(),
+    amount: z.coerce.number().min(1, "Amount must be > 0."),
 });
 
 const expenseSchema = z.object({
@@ -70,7 +77,7 @@ const formSchema = z.object({
   cash: z.coerce.number().optional().default(0),
   card: z.coerce.number().optional().default(0),
   upi: z.coerce.number().optional().default(0),
-  credit: z.coerce.number().optional().default(0),
+  creditSales: z.array(creditSaleSchema).optional(),
   expenses: z.array(expenseSchema).optional(),
   payments: z.array(paymentSchema).optional(),
   cashDeposit: z.coerce.number().optional().default(0),
@@ -105,6 +112,11 @@ function ShiftFormContents() {
         name: "payments",
     });
 
+    const { fields: creditFields, append: appendCredit, remove: removeCredit } = useFieldArray({
+        control,
+        name: "creditSales",
+    });
+
     const formValues = useWatch({ control });
 
     const totalLitresSold = formValues.nozzleReadings?.reduce((acc, reading) => {
@@ -120,11 +132,12 @@ function ShiftFormContents() {
     
     const totalExpenses = formValues.expenses?.reduce((acc, expense) => acc + (expense.amount || 0), 0) || 0;
     const totalPayments = formValues.payments?.reduce((acc, payment) => acc + (payment.amount || 0), 0) || 0;
+    const totalCredit = formValues.creditSales?.reduce((acc, sale) => acc + (sale.amount || 0), 0) || 0;
 
     const notes = formValues.notes || {};
     const cashFromNotes = (notes.n2000 * 2000) + (notes.n500 * 500) + (notes.n200 * 200) + (notes.n100 * 100) + (notes.n50 * 50) + (notes.n20 * 20) + (notes.n10 * 10) + (notes.coins || 0);
 
-    const totalCollection = cashFromNotes + (formValues.card || 0) + (formValues.upi || 0) + (formValues.credit || 0);
+    const totalCollection = cashFromNotes + (formValues.card || 0) + (formValues.upi || 0) + (totalCredit || 0);
     const difference = totalSalesAmount - totalCollection;
     
     const cashDeposit = formValues.cashDeposit || 0;
@@ -316,8 +329,8 @@ function ShiftFormContents() {
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <Card>
                     <CardHeader>
-                        <CardTitle>Payment Collections</CardTitle>
-                        <CardDescription>Enter amounts for non-cash payments.</CardDescription>
+                        <CardTitle>Other Collections</CardTitle>
+                        <CardDescription>Enter amounts for non-cash payments like Card and UPI.</CardDescription>
                     </CardHeader>
                     <CardContent className="space-y-4">
                         <FormField control={control} name="card" render={({ field }) => (
@@ -325,9 +338,6 @@ function ShiftFormContents() {
                         )} />
                         <FormField control={control} name="upi" render={({ field }) => (
                              <FormItem><FormLabel>UPI Collected</FormLabel><FormControl><Input type="number" placeholder="0.00" {...field} /></FormControl><FormMessage /></FormItem>
-                        )} />
-                         <FormField control={control} name="credit" render={({ field }) => (
-                             <FormItem><FormLabel>Credit Sale</FormLabel><FormControl><Input type="number" placeholder="0.00" {...field} /></FormControl><FormMessage /></FormItem>
                         )} />
                     </CardContent>
                 </Card>
@@ -371,6 +381,89 @@ function ShiftFormContents() {
                     </CardContent>
                 </Card>
             </div>
+             <Card>
+                <CardHeader>
+                    <CardTitle>Credit Sales</CardTitle>
+                    <CardDescription>Log any sales made on credit during your shift.</CardDescription>
+                </CardHeader>
+                <CardContent>
+                    <div className="space-y-4">
+                        {creditFields.map((field, index) => (
+                             <div key={field.id} className="grid grid-cols-1 sm:grid-cols-4 gap-4 p-4 border rounded-lg">
+                                <FormField
+                                    control={control}
+                                    name={`creditSales.${index}.billNumber`}
+                                    render={({ field }) => (
+                                        <FormItem>
+                                            <FormLabel>Bill No.</FormLabel>
+                                            <FormControl><Input placeholder="e.g., #12345" {...field} /></FormControl>
+                                            <FormMessage />
+                                        </FormItem>
+                                    )}
+                                />
+                                 <FormField
+                                    control={control}
+                                    name={`creditSales.${index}.customerName`}
+                                    render={({ field }) => (
+                                        <FormItem>
+                                            <FormLabel>Customer</FormLabel>
+                                            <Select onValueChange={field.onChange} defaultValue={field.value}>
+                                                <FormControl>
+                                                    <SelectTrigger>
+                                                        <SelectValue placeholder="Select" />
+                                                    </SelectTrigger>
+                                                </FormControl>
+                                                <SelectContent>
+                                                    {customerData.map(c => (
+                                                        <SelectItem key={c.id} value={c.name}>{c.name}</SelectItem>
+                                                    ))}
+                                                </SelectContent>
+                                            </Select>
+                                            <FormMessage />
+                                        </FormItem>
+                                    )}
+                                />
+                                <FormField
+                                    control={control}
+                                    name={`creditSales.${index}.vehicleNumber`}
+                                    render={({ field }) => (
+                                        <FormItem>
+                                            <FormLabel>Vehicle No.</FormLabel>
+                                            <FormControl><Input placeholder="e.g., MH01AB1234" {...field} /></FormControl>
+                                            <FormMessage />
+                                        </FormItem>
+                                    )}
+                                />
+                                <div className="flex items-end gap-2">
+                                <FormField
+                                    control={control}
+                                    name={`creditSales.${index}.amount`}
+                                    render={({ field }) => (
+                                        <FormItem className="flex-1">
+                                            <FormLabel>Amount</FormLabel>
+                                            <FormControl><Input type="number" placeholder="0.00" {...field} /></FormControl>
+                                            <FormMessage />
+                                        </FormItem>
+                                    )}
+                                />
+                                    <Button type="button" variant="destructive" size="icon" onClick={() => removeCredit(index)}>
+                                        <Trash2 className="h-4 w-4" />
+                                    </Button>
+                                </div>
+                            </div>
+                        ))}
+                    </div>
+                    <Button 
+                        type="button" 
+                        variant="outline" 
+                        size="sm" 
+                        className="mt-4"
+                        onClick={() => appendCredit({ billNumber: '', customerName: '', vehicleNumber: '', amount: 0 })}
+                    >
+                        <PlusCircle className="mr-2 h-4 w-4" /> Add Credit Sale
+                    </Button>
+                </CardContent>
+            </Card>
              <Card>
                 <CardHeader>
                     <CardTitle>Expenses</CardTitle>
@@ -544,7 +637,7 @@ export default function ShiftPage() {
             ],
             card: 0,
             upi: 0,
-            credit: 0,
+            creditSales: [],
             expenses: [],
             payments: [],
             cashDeposit: 0,
