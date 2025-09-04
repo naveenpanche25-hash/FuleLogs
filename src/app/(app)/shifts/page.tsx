@@ -154,8 +154,7 @@ function ShiftFormContents() {
     const actualCash = React.useMemo(() => (notes.n2000 * 2000) + (notes.n500 * 500) + (notes.n200 * 200) + (notes.n100 * 100) + (notes.n50 * 50) + (notes.n20 * 20) + (notes.n10 * 10) + (notes.coins || 0), [notes]);
     
     const grossReceivable = petrolAmount + dieselAmount + cashDeposit;
-    const totalDeductions = cardAmount + upiAmount + totalCredit + totalExpenses + totalPayments;
-    const expectedCash = grossReceivable - totalDeductions;
+    const expectedCash = grossReceivable - (cardAmount + upiAmount + totalCredit + totalExpenses + totalPayments);
     const difference = expectedCash - actualCash;
 
     return (
@@ -700,7 +699,3 @@ export default function ShiftPage() {
     </Form>
   )
 }
-
-    
-
-    
