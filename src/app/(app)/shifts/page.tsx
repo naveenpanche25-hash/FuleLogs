@@ -41,12 +41,14 @@ import { staffData, nozzleData, customerData } from "@/lib/data";
 import { Separator } from "@/components/ui/separator";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { useAuth } from "@/context/auth-context";
+import { useRates } from "@/context/rates-context";
 
 const nozzleReadingSchema = z.object({
     nozzleId: z.string().min(1, "Nozzle is required."),
+    fuelType: z.enum(["Petrol", "Diesel"]),
     openingReading: z.coerce.number().min(0),
     closingReading: z.coerce.number().min(0),
-    rate: z.coerce.number().min(1),
+    rate: z.coerce.number().min(0),
 }).refine(data => data.closingReading >= data.openingReading, {
     message: "Closing must be >= opening.",
     path: ["closingReading"],
@@ -96,8 +98,9 @@ const formSchema = z.object({
 
 
 function ShiftFormContents() {
-    const { control } = useFormContext<z.infer<typeof formSchema>>();
+    const { control, setValue, trigger } = useFormContext<z.infer<typeof formSchema>>();
     const { user } = useAuth();
+    const { rates } = useRates();
     const isAdmin = user?.role === 'Admin';
     
     const { fields: nozzleFields, append: appendNozzle, remove: removeNozzle } = useFieldArray({
@@ -259,84 +262,55 @@ function ShiftFormContents() {
             <Card>
                 <CardHeader>
                     <CardTitle>Meter Readings</CardTitle>
-                    <CardDescription>Add each nozzle you handled and enter the meter readings.</CardDescription>
+                    <CardDescription>Enter the opening and closing meter readings for each nozzle.</CardDescription>
                 </CardHeader>
                 <CardContent>
                     <div className="space-y-4">
-                        {nozzleFields.map((field, index) => (
-                             <div key={field.id} className="grid grid-cols-1 sm:grid-cols-5 gap-4 p-4 border rounded-lg relative">
+                        {nozzleFields.map((field, index) => {
+                            const nozzleInfo = nozzleData.find(n => n.id === field.nozzleId);
+                            return (
+                                <div key={field.id} className="grid grid-cols-1 sm:grid-cols-4 gap-4 p-4 border rounded-lg relative">
+                                    <div className="sm:col-span-1">
+                                        <Label>Nozzle</Label>
+                                        <Input value={`${field.nozzleId} (${field.fuelType})`} disabled className="mt-2" />
+                                    </div>
+                                    <FormField
+                                        control={control}
+                                        name={`nozzleReadings.${index}.openingReading`}
+                                        render={({ field }) => (
+                                            <FormItem>
+                                                <FormLabel>Opening</FormLabel>
+                                                <FormControl><Input type="number" {...field} disabled={!isAdmin} /></FormControl>
+                                                <FormMessage />
+                                            </FormItem>
+                                        )}
+                                    />
                                 <FormField
-                                    control={control}
-                                    name={`nozzleReadings.${index}.nozzleId`}
-                                    render={({ field }) => (
-                                        <FormItem className="sm:col-span-1">
-                                            <FormLabel>Nozzle</FormLabel>
-                                            <Select onValueChange={field.onChange} defaultValue={field.value}>
-                                                <FormControl>
-                                                    <SelectTrigger>
-                                                        <SelectValue placeholder="Nozzle" />
-                                                    </SelectTrigger>
-                                                </FormControl>
-                                                <SelectContent>
-                                                    {nozzleData.map(nozzle => (
-                                                        <SelectItem key={nozzle.id} value={nozzle.id}>{nozzle.id} ({nozzle.fuelType})</SelectItem>
-                                                    ))}
-                                                </SelectContent>
-                                            </Select>
-                                            <FormMessage />
-                                        </FormItem>
-                                    )}
-                                />
-                                <FormField
-                                    control={control}
-                                    name={`nozzleReadings.${index}.openingReading`}
-                                    render={({ field }) => (
-                                        <FormItem>
-                                            <FormLabel>Opening</FormLabel>
-                                            <FormControl><Input type="number" {...field} disabled={!isAdmin} /></FormControl>
-                                            <FormMessage />
-                                        </FormItem>
-                                    )}
-                                />
-                               <FormField
-                                    control={control}
-                                    name={`nozzleReadings.${index}.closingReading`}
-                                    render={({ field }) => (
-                                        <FormItem>
-                                            <FormLabel>Closing</FormLabel>
-                                            <FormControl><Input type="number" {...field} placeholder="Enter closing" /></FormControl>
-                                            <FormMessage />
-                                        </FormItem>
-                                    )}
-                                />
-                                 <FormField
-                                    control={control}
-                                    name={`nozzleReadings.${index}.rate`}
-                                    render={({ field }) => (
-                                        <FormItem>
-                                            <FormLabel>Rate</FormLabel>
-                                            <FormControl><Input type="number" {...field} disabled={!isAdmin} /></FormControl>
-                                            <FormMessage />
-                                        </FormItem>
-                                    )}
-                                />
-                                <div className="flex items-end">
-                                    <Button type="button" variant="destructive" size="icon" onClick={() => removeNozzle(index)}>
-                                        <Trash2 className="h-4 w-4" />
-                                    </Button>
+                                        control={control}
+                                        name={`nozzleReadings.${index}.closingReading`}
+                                        render={({ field }) => (
+                                            <FormItem>
+                                                <FormLabel>Closing</FormLabel>
+                                                <FormControl><Input type="number" {...field} placeholder="Enter closing" /></FormControl>
+                                                <FormMessage />
+                                            </FormItem>
+                                        )}
+                                    />
+                                    <FormField
+                                        control={control}
+                                        name={`nozzleReadings.${index}.rate`}
+                                        render={({ field }) => (
+                                            <FormItem>
+                                                <FormLabel>Rate</FormLabel>
+                                                <FormControl><Input type="number" {...field} disabled /></FormControl>
+                                                <FormMessage />
+                                            </FormItem>
+                                        )}
+                                    />
                                 </div>
-                            </div>
-                        ))}
+                            )
+                        })}
                     </div>
-                    <Button 
-                        type="button" 
-                        variant="outline" 
-                        size="sm" 
-                        className="mt-4"
-                        onClick={() => appendNozzle({ nozzleId: '', openingReading: 12345.67, closingReading: 0, rate: 103.50 })}
-                    >
-                        <PlusCircle className="mr-2 h-4 w-4" /> Add Nozzle
-                    </Button>
                 </CardContent>
             </Card>
 
@@ -658,6 +632,7 @@ function ShiftFormContents() {
 export default function ShiftPage() {
     const { toast } = useToast();
     const { user } = useAuth();
+    const { rates } = useRates();
 
     const form = useForm<z.infer<typeof formSchema>>({
         resolver: zodResolver(formSchema),
@@ -665,9 +640,13 @@ export default function ShiftPage() {
             shift: "Morning",
             staffName: user?.role === 'Admin' ? staffData[0].name : user?.name,
             date: new Date(),
-            nozzleReadings: [
-                { nozzleId: nozzleData[0].id, openingReading: 12345.67, closingReading: 0, rate: 103.50 }
-            ],
+            nozzleReadings: nozzleData.map(n => ({
+                nozzleId: n.id,
+                fuelType: n.fuelType,
+                openingReading: 12345.67, // Example opening reading
+                closingReading: 0,
+                rate: n.fuelType === 'Petrol' ? rates.petrol : rates.diesel,
+            })),
             card: 0,
             upi: 0,
             creditSales: [],
@@ -703,5 +682,3 @@ export default function ShiftPage() {
     </Form>
   )
 }
-
-    

@@ -3,7 +3,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { CreditCard, Droplets, Fuel, LayoutDashboard, Truck, Users, Settings, ClipboardList, FileText, LogOut, UserSquare } from "lucide-react";
+import { CreditCard, Droplets, Fuel, LayoutDashboard, Truck, Users, Settings, ClipboardList, FileText, LogOut, UserSquare, IndianRupee } from "lucide-react";
 import {
   SidebarHeader,
   SidebarMenu,
@@ -34,6 +34,7 @@ const navItems = {
     { href: "/credit", icon: CreditCard, label: "Credit Ledger" },
     { href: "/staff", icon: Users, label: "Staff Shifts" },
     { href: "/customers", icon: UserSquare, label: "Customers" },
+    { href: "/rates", icon: IndianRupee, label: "Rates" },
   ],
   Staff: [
     { href: "/shifts", icon: ClipboardList, label: "Shift Entry" },

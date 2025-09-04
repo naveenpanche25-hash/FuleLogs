@@ -5,6 +5,7 @@ import { ThemeProvider } from '@/components/theme-provider';
 import { Toaster } from '@/components/ui/toaster';
 import { AuthProvider } from '@/context/auth-context';
 import { SettingsProvider } from '@/context/settings-context';
+import { RatesProvider } from '@/context/rates-context';
 
 export const metadata: Metadata = {
   title: 'FuelLog',
@@ -30,7 +31,9 @@ export default function RootLayout({
         <ThemeProvider attribute="class" defaultTheme="system" enableSystem>
             <AuthProvider>
                 <SettingsProvider>
-                    {children}
+                    <RatesProvider>
+                        {children}
+                    </RatesProvider>
                 </SettingsProvider>
             </AuthProvider>
           <Toaster />
