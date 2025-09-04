@@ -40,6 +40,7 @@ import { useToast } from "@/hooks/use-toast";
 import { staffData, nozzleData, customerData } from "@/lib/data";
 import { Separator } from "@/components/ui/separator";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { useAuth } from "@/context/auth-context";
 
 const nozzleReadingSchema = z.object({
     nozzleId: z.string().min(1, "Nozzle is required."),
@@ -95,7 +96,9 @@ const formSchema = z.object({
 
 
 function ShiftFormContents() {
-    const { control, getValues, setValue } = useFormContext<z.infer<typeof formSchema>>();
+    const { control } = useFormContext<z.infer<typeof formSchema>>();
+    const { user } = useAuth();
+    const isAdmin = user?.role === 'Admin';
     
     const { fields: nozzleFields, append: appendNozzle, remove: removeNozzle } = useFieldArray({
         control,
@@ -169,7 +172,7 @@ function ShiftFormContents() {
                                         "pl-3 text-left font-normal",
                                         !field.value && "text-muted-foreground"
                                     )}
-                                    disabled
+                                    disabled={!isAdmin}
                                     >
                                     {field.value ? (
                                         format(field.value, "PPP")
@@ -186,7 +189,7 @@ function ShiftFormContents() {
                                     selected={field.value}
                                     onSelect={field.onChange}
                                     defaultMonth={field.value}
-                                    disabled
+                                    disabled={(date) => date > new Date() || date < new Date("1900-01-01")}
                                     initialFocus
                                 />
                                 </PopoverContent>
@@ -201,7 +204,7 @@ function ShiftFormContents() {
                         render={({ field }) => (
                             <FormItem>
                             <FormLabel>Shift</FormLabel>
-                            <Select onValueChange={field.onChange} defaultValue={field.value} disabled>
+                            <Select onValueChange={field.onChange} defaultValue={field.value} disabled={!isAdmin}>
                                 <FormControl>
                                 <SelectTrigger>
                                     <SelectValue placeholder="Select a shift" />
@@ -223,7 +226,7 @@ function ShiftFormContents() {
                         render={({ field }) => (
                             <FormItem>
                             <FormLabel>Staff Member</FormLabel>
-                            <Select onValueChange={field.onChange} defaultValue={field.value} disabled>
+                            <Select onValueChange={field.onChange} defaultValue={field.value} disabled={!isAdmin}>
                                 <FormControl>
                                 <SelectTrigger>
                                     <SelectValue placeholder="Select staff member" />
@@ -279,7 +282,7 @@ function ShiftFormContents() {
                                     render={({ field }) => (
                                         <FormItem>
                                             <FormLabel>Opening</FormLabel>
-                                            <FormControl><Input type="number" {...field} disabled /></FormControl>
+                                            <FormControl><Input type="number" {...field} disabled={!isAdmin} /></FormControl>
                                             <FormMessage />
                                         </FormItem>
                                     )}
@@ -301,7 +304,7 @@ function ShiftFormContents() {
                                     render={({ field }) => (
                                         <FormItem>
                                             <FormLabel>Rate</FormLabel>
-                                            <FormControl><Input type="number" {...field} disabled /></FormControl>
+                                            <FormControl><Input type="number" {...field} disabled={!isAdmin} /></FormControl>
                                             <FormMessage />
                                         </FormItem>
                                     )}
@@ -637,11 +640,13 @@ function ShiftFormContents() {
 
 export default function ShiftPage() {
     const { toast } = useToast();
+    const { user } = useAuth();
+
     const form = useForm<z.infer<typeof formSchema>>({
         resolver: zodResolver(formSchema),
         defaultValues: {
             shift: "Morning",
-            staffName: staffData[0].name,
+            staffName: user?.role === 'Admin' ? staffData[0].name : user?.name,
             date: new Date(),
             nozzleReadings: [
                 { nozzleId: nozzleData[0].id, openingReading: 12345.67, closingReading: 0, rate: 103.50 }
@@ -681,3 +686,5 @@ export default function ShiftPage() {
     </Form>
   )
 }
+
+    
