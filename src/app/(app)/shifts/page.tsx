@@ -153,8 +153,10 @@ function ShiftFormContents() {
     const notes = formValues.notes || {};
     const actualCash = React.useMemo(() => (notes.n2000 * 2000) + (notes.n500 * 500) + (notes.n200 * 200) + (notes.n100 * 100) + (notes.n50 * 50) + (notes.n20 * 20) + (notes.n10 * 10) + (notes.coins || 0), [notes]);
     
-    const grossReceivable = petrolAmount + dieselAmount + cashDeposit;
-    const expectedCash = grossReceivable - (cardAmount + upiAmount + totalCredit + totalExpenses + totalPayments);
+    const totalSales = petrolAmount + dieselAmount;
+    const grossReceivable = totalSales + cashDeposit;
+    const totalDeductions = cardAmount + upiAmount + totalCredit + totalExpenses + totalPayments;
+    const expectedCash = grossReceivable - totalDeductions;
     const difference = expectedCash - actualCash;
 
     return (
@@ -580,6 +582,13 @@ function ShiftFormContents() {
                     <div className="flex justify-between">
                         <span className="text-muted-foreground">Diesel Sales ({dieselLitresSold.toFixed(2)} L)</span>
                          <span className="font-medium">₹{dieselAmount.toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</span>
+                    </div>
+                    
+                    <Separator className="my-2" />
+
+                    <div className="flex justify-between font-semibold">
+                        <span >Total Sales</span>
+                        <span>₹{totalSales.toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</span>
                     </div>
                     <div className="flex justify-between">
                         <span className="text-muted-foreground">Cash Deposit</span>
