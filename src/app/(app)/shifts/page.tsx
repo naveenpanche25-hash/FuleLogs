@@ -143,21 +143,24 @@ function ShiftFormContents() {
         }, { petrolLitresSold: 0, petrolAmount: 0, dieselLitresSold: 0, dieselAmount: 0 }) || { petrolLitresSold: 0, petrolAmount: 0, dieselLitresSold: 0, dieselAmount: 0 };
     }, [formValues.nozzleReadings]);
     
+    const totalSales = petrolAmount + dieselAmount;
     const cashDeposit = formValues.cashDeposit || 0;
+    const grossReceivable = totalSales + cashDeposit;
+
     const cardAmount = formValues.card || 0;
     const upiAmount = formValues.upi || 0;
     const totalCredit = React.useMemo(() => formValues.creditSales?.reduce((acc, sale) => acc + (sale.amount || 0), 0) || 0, [formValues.creditSales]);
     const totalExpenses = React.useMemo(() => formValues.expenses?.reduce((acc, expense) => acc + (expense.amount || 0), 0) || 0, [formValues.expenses]);
     const totalPayments = React.useMemo(() => formValues.payments?.reduce((acc, payment) => acc + (payment.amount || 0), 0) || 0, [formValues.payments]);
     
+    const totalDeductions = cardAmount + upiAmount + totalCredit + totalExpenses + totalPayments;
+    const expectedCash = grossReceivable - totalDeductions;
+    
     const notes = formValues.notes || {};
     const actualCash = React.useMemo(() => (notes.n2000 * 2000) + (notes.n500 * 500) + (notes.n200 * 200) + (notes.n100 * 100) + (notes.n50 * 50) + (notes.n20 * 20) + (notes.n10 * 10) + (notes.coins || 0), [notes]);
     
-    const totalSales = petrolAmount + dieselAmount;
-    const grossReceivable = totalSales + cashDeposit;
-    const totalDeductions = cardAmount + upiAmount + totalCredit + totalExpenses + totalPayments;
-    const expectedCash = grossReceivable - totalDeductions;
     const difference = expectedCash - actualCash;
+
 
     return (
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
@@ -590,7 +593,7 @@ function ShiftFormContents() {
                         <span >Total Sales</span>
                         <span>₹{totalSales.toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</span>
                     </div>
-                    <div className="flex justify-between">
+                     <div className="flex justify-between">
                         <span className="text-muted-foreground">Cash Deposit</span>
                          <span className="font-medium text-green-500">+ ₹{cashDeposit.toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</span>
                     </div>
