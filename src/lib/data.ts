@@ -1,3 +1,4 @@
+
 export type Sale = {
   id: string;
   date: Date;
@@ -66,6 +67,18 @@ export type Staff = {
     }
 }
 
+export type DailySalesReport = {
+    id: string;
+    date: Date;
+    fuelType: 'Petrol' | 'Diesel';
+    openingDipStock: number;
+    receipt: number;
+    totalSales: number;
+    testing: number;
+    closingDipStock: number;
+    cumulativeVariation: number;
+}
+
 export const salesData: Sale[] = [
   { id: '1', date: new Date(2023, 4, 1, 8, 0), shift: 'Morning', staffName: 'John Doe', fuelType: 'Petrol', litres: 50, rate: 102.5, amount: 5125, paymentMode: 'Cash' },
   { id: '2', date: new Date(2023, 4, 1, 10, 30), shift: 'Morning', staffName: 'John Doe', fuelType: 'Diesel', litres: 100, rate: 95.0, amount: 9500, paymentMode: 'Card' },
@@ -106,4 +119,11 @@ export const nozzleData = [
     {id: 'N2', machine: 'M1', fuelType: 'Petrol'},
     {id: 'N3', machine: 'M2', fuelType: 'Diesel'},
     {id: 'N4', machine: 'M2', fuelType: 'Diesel'},
+]
+
+export const dailySalesData: DailySalesReport[] = [
+    { id: 'ds1', date: new Date(2023, 4, 1), fuelType: 'Petrol', openingDipStock: 10000, receipt: 0, totalSales: 125, testing: 5, closingDipStock: 9870, cumulativeVariation: -10 },
+    { id: 'ds2', date: new Date(2023, 4, 1), fuelType: 'Diesel', openingDipStock: 15000, receipt: 0, totalSales: 180, testing: 5, closingDipStock: 14810, cumulativeVariation: -15 },
+    { id: 'ds3', date: new Date(2023, 4, 2), fuelType: 'Petrol', openingDipStock: 9870, receipt: 5000, totalSales: 150, testing: 5, closingDipStock: 14710, cumulativeVariation: -5 },
+    { id: 'ds4', date: new Date(2023, 4, 2), fuelType: 'Diesel', openingDipStock: 14810, receipt: 7000, totalSales: 320, testing: 5, closingDipStock: 21480, cumulativeVariation: -10 },
 ]
