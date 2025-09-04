@@ -631,9 +631,9 @@ function ShiftFormContents() {
                     <Separator className="my-2" />
 
                     <div className="flex justify-between font-bold text-lg">
-                         <span className={cn(difference !== 0 && "text-destructive")}>Short / Excess</span>
+                        <span className={cn(difference !== 0 && "text-destructive")}>Short / Excess</span>
                         <span className={cn(difference > 0 ? "text-destructive" : difference < 0 ? "text-green-500" : "")}>
-                            {difference > 0 ? `₹${difference.toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2})}` : `-₹${Math.abs(difference).toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2})}`}
+                          {difference.toLocaleString('en-IN', { style: 'currency', currency: 'INR' })}
                         </span>
                     </div>
 
@@ -700,5 +700,7 @@ export default function ShiftPage() {
     </Form>
   )
 }
+
+    
 
     
