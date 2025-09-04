@@ -1,0 +1,81 @@
+export type Sale = {
+  id: string;
+  date: Date;
+  shift: 'Morning' | 'Evening' | 'Night';
+  staffName: string;
+  fuelType: 'Petrol' | 'Diesel';
+  litres: number;
+  rate: number;
+  amount: number;
+  paymentMode: 'Cash' | 'Card' | 'UPI';
+};
+
+export type Stock = {
+    fuelType: 'Petrol' | 'Diesel';
+    opening: number;
+    sold: number;
+    purchased: number;
+    closing: number;
+};
+
+export type Purchase = {
+    id: string;
+    date: Date;
+    supplier: string;
+    fuelType: 'Petrol' | 'Diesel';
+    quantity: number;
+    invoice: string;
+    amount: number;
+}
+
+export type Credit = {
+    id: string;
+    date: Date;
+    customer: string;
+    fuelType: 'Petrol' | 'Diesel';
+    amount: number;
+    status: 'Paid' | 'Unpaid';
+}
+
+export type Staff = {
+    id: string;
+    name: string;
+    shifts: {
+        [key: string]: 'Morning' | 'Evening' | 'Night' | 'Off';
+    }
+}
+
+export const salesData: Sale[] = [
+  { id: '1', date: new Date(2023, 4, 1, 8, 0), shift: 'Morning', staffName: 'John Doe', fuelType: 'Petrol', litres: 50, rate: 102.5, amount: 5125, paymentMode: 'Cash' },
+  { id: '2', date: new Date(2023, 4, 1, 10, 30), shift: 'Morning', staffName: 'John Doe', fuelType: 'Diesel', litres: 100, rate: 95.0, amount: 9500, paymentMode: 'Card' },
+  { id: '3', date: new Date(2023, 4, 1, 16, 0), shift: 'Evening', staffName: 'Jane Smith', fuelType: 'Petrol', litres: 75, rate: 102.5, amount: 7687.5, paymentMode: 'UPI' },
+  { id: '4', date: new Date(2023, 4, 1, 19, 15), shift: 'Evening', staffName: 'Jane Smith', fuelType: 'Diesel', litres: 80, rate: 95.0, amount: 7600, paymentMode: 'Cash' },
+  { id: '5', date: new Date(2023, 4, 2, 9, 0), shift: 'Morning', staffName: 'John Doe', fuelType: 'Petrol', litres: 60, rate: 103.0, amount: 6180, paymentMode: 'Card' },
+  { id: '6', date: new Date(2023, 4, 2, 11, 45), shift: 'Morning', staffName: 'John Doe', fuelType: 'Diesel', litres: 120, rate: 95.5, amount: 11460, paymentMode: 'UPI' },
+  { id: '7', date: new Date(2023, 4, 2, 17, 30), shift: 'Evening', staffName: 'Jane Smith', fuelType: 'Petrol', litres: 90, rate: 103.0, amount: 9270, paymentMode: 'Cash' },
+  { id: '8', date: new Date(2023, 4, 2, 21, 0), shift: 'Night', staffName: 'Mike Ross', fuelType: 'Diesel', litres: 200, rate: 95.5, amount: 19100, paymentMode: 'Card' },
+];
+
+export const stockData: Stock[] = [
+    { fuelType: 'Petrol', opening: 10000, sold: 1550, purchased: 5000, closing: 13450 },
+    { fuelType: 'Diesel', opening: 15000, sold: 2100, purchased: 7000, closing: 19900 },
+];
+
+export const purchaseData: Purchase[] = [
+    { id: 'p1', date: new Date(2023, 3, 28), supplier: 'HPCL', fuelType: 'Petrol', quantity: 5000, invoice: 'INV-001', amount: 480000 },
+    { id: 'p2', date: new Date(2023, 3, 29), supplier: 'IOCL', fuelType: 'Diesel', quantity: 7000, invoice: 'INV-002', amount: 630000 },
+]
+
+export const creditData: Credit[] = [
+    { id: 'c1', date: new Date(2023, 4, 1), customer: 'Local Transport Co.', fuelType: 'Diesel', amount: 5000, status: 'Unpaid' },
+    { id: 'c2', date: new Date(2023, 4, 1), customer: 'City Cabs', fuelType: 'Petrol', amount: 3000, status: 'Paid' },
+    { id: 'c3', date: new Date(2023, 4, 2), customer: 'Local Transport Co.', fuelType: 'Diesel', amount: 7500, status: 'Unpaid' },
+]
+
+const weekDays = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+export const staffData: Staff[] = [
+    { id: 's1', name: 'John Doe', shifts: { Mon: 'Morning', Tue: 'Morning', Wed: 'Evening', Thu: 'Evening', Fri: 'Off', Sat: 'Off', Sun: 'Morning' } },
+    { id: 's2', name: 'Jane Smith', shifts: { Mon: 'Evening', Tue: 'Evening', Wed: 'Off', Thu: 'Off', Fri: 'Morning', Sat: 'Morning', Sun: 'Evening' } },
+    { id: 's3', name: 'Mike Ross', shifts: { Mon: 'Off', Tue: 'Off', Wed: 'Night', Thu: 'Night', Fri: 'Night', Sat: 'Night', Sun: 'Night' } },
+    { id: 's4', name: 'Rachel Zane', shifts: { Mon: 'Morning', Tue: 'Evening', Wed: 'Morning', Thu: 'Evening', Fri: 'Morning', Sat: 'Evening', Sun: 'Off' } },
+]
