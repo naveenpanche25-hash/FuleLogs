@@ -130,7 +130,7 @@ export function AppNav() {
             </Avatar>
             <div className="flex-1 overflow-hidden">
                 <p className="truncate text-sm font-medium text-sidebar-foreground">{user.name}</p>
-                <p className="truncate text-xs text-muted-foreground">{user.role}</p>
+                <p className="truncate text-xs text-muted-foreground">{user.email}</p>
             </div>
             <Button variant="ghost" size="icon" className="text-sidebar-foreground/70 hover:text-sidebar-foreground" onClick={logout}>
                 <LogOut className="size-4"/>

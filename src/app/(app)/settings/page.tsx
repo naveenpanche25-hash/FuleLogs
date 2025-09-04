@@ -1,3 +1,4 @@
+
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -14,10 +15,14 @@ import {
   TabsList,
   TabsTrigger,
 } from "@/components/ui/tabs";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { staffData } from "@/lib/data";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { Badge } from "@/components/ui/badge";
 
 export default function SettingsPage() {
   return (
-    <Tabs defaultValue="machines">
+    <Tabs defaultValue="staff">
       <TabsList className="grid w-full grid-cols-4">
         <TabsTrigger value="machines">Machines</TabsTrigger>
         <TabsTrigger value="nozzles">Nozzles</TabsTrigger>
@@ -95,27 +100,64 @@ export default function SettingsPage() {
       <TabsContent value="staff">
         <Card>
           <CardHeader>
-            <CardTitle>Staff</CardTitle>
+            <CardTitle>Staff Management</CardTitle>
             <CardDescription>
-              Manage your staff members and their details.
+              Invite and manage staff members and their roles.
             </CardDescription>
           </CardHeader>
-          <CardContent className="space-y-4">
-            <div className="space-y-2">
-              <Label htmlFor="staff-name">Staff Name</Label>
-              <Input
-                id="staff-name"
-                placeholder="e.g., John Doe"
-              />
+          <CardContent className="space-y-6">
+            <div className="space-y-4 rounded-lg border p-4">
+                 <h3 className="font-semibold">Invite New Staff</h3>
+                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                    <div className="space-y-2">
+                        <Label htmlFor="staff-name">Staff Name</Label>
+                        <Input id="staff-name" placeholder="e.g., John Doe" />
+                    </div>
+                    <div className="space-y-2">
+                        <Label htmlFor="staff-email">Email</Label>
+                        <Input id="staff-email" type="email" placeholder="e.g., john.d@example.com" />
+                    </div>
+                     <div className="space-y-2">
+                        <Label htmlFor="staff-role">Role</Label>
+                        <select id="staff-role" className="flex h-10 w-full items-center justify-between rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50">
+                            <option>Staff</option>
+                            <option>Admin</option>
+                        </select>
+                    </div>
+                 </div>
+                <Button>Send Invitation</Button>
             </div>
-             <div className="space-y-2">
-              <Label htmlFor="staff-role">Role</Label>
-              <Input
-                id="staff-role"
-                placeholder="e.g., Pump Attendant"
-              />
+            <div>
+                 <h3 className="font-semibold mb-4">Current Staff</h3>
+                 <Table>
+                    <TableHeader>
+                        <TableRow>
+                            <TableHead>User</TableHead>
+                            <TableHead>Email</TableHead>
+                            <TableHead>Role</TableHead>
+                        </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                        {staffData.map((staff) => (
+                            <TableRow key={staff.id}>
+                                <TableCell>
+                                    <div className="flex items-center gap-3">
+                                        <Avatar className="h-8 w-8">
+                                            <AvatarImage src={`https://picsum.photos/seed/${staff.id}/40`} data-ai-hint="person avatar" />
+                                            <AvatarFallback>{staff.name.substring(0,2)}</AvatarFallback>
+                                        </Avatar>
+                                        <span className="font-medium">{staff.name}</span>
+                                    </div>
+                                </TableCell>
+                                <TableCell className="text-muted-foreground">{staff.email}</TableCell>
+                                <TableCell>
+                                    <Badge variant={staff.role === 'Admin' ? 'destructive' : 'secondary'}>{staff.role}</Badge>
+                                </TableCell>
+                            </TableRow>
+                        ))}
+                    </TableBody>
+                 </Table>
             </div>
-            <Button>Add Staff Member</Button>
           </CardContent>
         </Card>
       </TabsContent>

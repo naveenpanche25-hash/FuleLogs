@@ -2,13 +2,14 @@
 "use client";
 
 import React, { createContext, useContext, useState, useEffect, ReactNode } from 'react';
-import { staffData } from '@/lib/data';
+import { staffData, Staff } from '@/lib/data';
 
 type UserRole = 'Admin' | 'Staff';
 
 type User = {
   name: string;
   role: UserRole;
+  email: string;
 };
 
 interface AuthContextType {
@@ -48,6 +49,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const logout = () => {
     setUser(null);
     localStorage.removeItem('fuellog_user');
+    window.location.href = '/login'; // Redirect to login page
   };
 
   const value = { user, loading, login, logout };

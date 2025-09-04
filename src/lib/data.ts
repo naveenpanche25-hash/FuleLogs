@@ -63,6 +63,8 @@ export type Credit = {
 export type Staff = {
     id: string;
     name: string;
+    email: string;
+    role: 'Admin' | 'Staff';
     shifts: {
         [key: string]: 'Morning' | 'Evening' | 'Night' | 'Off';
     }
@@ -108,12 +110,12 @@ export const creditData: Credit[] = [
     { id: 'c3', date: new Date(2023, 4, 2), customer: 'Local Transport Co.', fuelType: 'Diesel', amount: 7500, status: 'Unpaid' },
 ]
 
-const weekDays = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 export const staffData: Staff[] = [
-    { id: 's1', name: 'John Doe', shifts: { Mon: 'Morning', Tue: 'Morning', Wed: 'Evening', Thu: 'Evening', Fri: 'Off', Sat: 'Off', Sun: 'Morning' } },
-    { id: 's2', name: 'Jane Smith', shifts: { Mon: 'Evening', Tue: 'Evening', Wed: 'Off', Thu: 'Off', Fri: 'Morning', Sat: 'Morning', Sun: 'Evening' } },
-    { id: 's3', name: 'Mike Ross', shifts: { Mon: 'Off', Tue: 'Off', Wed: 'Night', Thu: 'Night', Fri: 'Night', Sat: 'Night', Sun: 'Night' } },
-    { id: 's4', name: 'Rachel Zane', shifts: { Mon: 'Morning', Tue: 'Evening', Wed: 'Morning', Thu: 'Evening', Fri: 'Morning', Sat: 'Evening', Sun: 'Off' } },
+    { id: 's0', name: 'Super Admin', email: 'admin@example.com', role: 'Admin', shifts: { Mon: 'Off', Tue: 'Off', Wed: 'Off', Thu: 'Off', Fri: 'Off', Sat: 'Off', Sun: 'Off' } },
+    { id: 's1', name: 'John Doe', email: 'john.doe@example.com', role: 'Staff', shifts: { Mon: 'Morning', Tue: 'Morning', Wed: 'Evening', Thu: 'Evening', Fri: 'Off', Sat: 'Off', Sun: 'Morning' } },
+    { id: 's2', name: 'Jane Smith', email: 'jane.smith@example.com', role: 'Staff', shifts: { Mon: 'Evening', Tue: 'Evening', Wed: 'Off', Thu: 'Off', Fri: 'Morning', Sat: 'Morning', Sun: 'Evening' } },
+    { id: 's3', name: 'Mike Ross', email: 'mike.ross@example.com', role: 'Staff', shifts: { Mon: 'Off', Tue: 'Off', Wed: 'Night', Thu: 'Night', Fri: 'Night', Sat: 'Night', Sun: 'Night' } },
+    { id: 's4', name: 'Rachel Zane', email: 'rachel.zane@example.com', role: 'Admin', shifts: { Mon: 'Morning', Tue: 'Evening', Wed: 'Morning', Thu: 'Evening', Fri: 'Morning', Sat: 'Evening', Sun: 'Off' } },
 ]
 
 export const nozzleData = [

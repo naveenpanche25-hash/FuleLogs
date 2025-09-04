@@ -16,14 +16,29 @@ import { useAuth } from "@/context/auth-context";
 import { Fuel } from "lucide-react";
 import { useRouter } from "next/navigation";
 import React from "react";
+import { useToast } from "@/hooks/use-toast";
+import { staffData } from "@/lib/data";
 
 export default function LoginPage() {
   const { login } = useAuth();
   const router = useRouter();
+  const { toast } = useToast();
+  const [email, setEmail] = React.useState("");
 
-  const handleLogin = (role: 'Admin' | 'Staff') => {
-    login({ name: role, role });
-    router.push('/');
+  const handleLogin = (e: React.FormEvent) => {
+    e.preventDefault();
+    const userToLogin = staffData.find(staff => staff.email === email);
+
+    if (userToLogin) {
+      login({ name: userToLogin.name, role: userToLogin.role, email: userToLogin.email });
+      router.push('/');
+    } else {
+        toast({
+            title: "Login Failed",
+            description: "No user found with that email address.",
+            variant: "destructive",
+        })
+    }
   };
 
   return (
@@ -38,16 +53,28 @@ export default function LoginPage() {
         <CardHeader className="text-center">
           <CardTitle className="text-2xl">Login</CardTitle>
           <CardDescription>
-            Select a role to enter the application.
+            Enter your email to sign in to your account.
           </CardDescription>
         </CardHeader>
-        <CardContent className="grid gap-4">
-            <Button className="w-full" onClick={() => handleLogin('Admin')}>Login as Admin</Button>
-            <Button className="w-full" variant="secondary" onClick={() => handleLogin('Staff')}>Login as Staff</Button>
-        </CardContent>
+        <form onSubmit={handleLogin}>
+            <CardContent className="grid gap-4">
+                <div className="grid gap-2">
+                    <Label htmlFor="email">Email</Label>
+                    <Input 
+                        id="email" 
+                        type="email" 
+                        placeholder="admin@example.com" 
+                        required 
+                        value={email}
+                        onChange={(e) => setEmail(e.target.value)}
+                    />
+                </div>
+                <Button className="w-full" type="submit">Login</Button>
+            </CardContent>
+        </form>
         <CardFooter>
             <p className="text-center text-xs text-muted-foreground w-full">
-                This is a simulated login. No credentials required.
+                Use an email from the mock data (e.g., admin@example.com).
             </p>
         </CardFooter>
       </Card>
