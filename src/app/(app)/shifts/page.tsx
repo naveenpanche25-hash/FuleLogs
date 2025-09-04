@@ -145,20 +145,31 @@ function ShiftFormContents() {
     
     const totalSales = petrolAmount + dieselAmount;
     const cashDeposit = formValues.cashDeposit || 0;
+    
+    // Gross Receivable
     const grossReceivable = totalSales + cashDeposit;
 
+    // Deductions
     const cardAmount = formValues.card || 0;
     const upiAmount = formValues.upi || 0;
     const totalCredit = React.useMemo(() => formValues.creditSales?.reduce((acc, sale) => acc + (sale.amount || 0), 0) || 0, [formValues.creditSales]);
     const totalExpenses = React.useMemo(() => formValues.expenses?.reduce((acc, expense) => acc + (expense.amount || 0), 0) || 0, [formValues.expenses]);
     const totalPayments = React.useMemo(() => formValues.payments?.reduce((acc, payment) => acc + (payment.amount || 0), 0) || 0, [formValues.payments]);
     
-    const totalDeductions = cardAmount + upiAmount + totalCredit + totalExpenses + totalPayments;
-    const expectedCash = grossReceivable - totalDeductions;
+    // Step-by-step deduction for display
+    const afterCard = grossReceivable - cardAmount;
+    const afterUpi = afterCard - upiAmount;
+    const afterCredit = afterUpi - totalCredit;
+    const afterExpenses = afterCredit - totalExpenses;
     
+    // Expected Cash
+    const expectedCash = afterExpenses - totalPayments;
+    
+    // Actual Cash
     const notes = formValues.notes || {};
     const actualCash = React.useMemo(() => (notes.n2000 * 2000) + (notes.n500 * 500) + (notes.n200 * 200) + (notes.n100 * 100) + (notes.n50 * 50) + (notes.n20 * 20) + (notes.n10 * 10) + (notes.coins || 0), [notes]);
     
+    // Short / Excess
     const difference = expectedCash - actualCash;
 
 
@@ -578,7 +589,7 @@ function ShiftFormContents() {
                     <CardDescription>A real-time summary of this shift's performance.</CardDescription>
                 </CardHeader>
                 <CardContent className="space-y-2 text-sm">
-                     <div className="flex justify-between">
+                    <div className="flex justify-between">
                         <span className="text-muted-foreground">Petrol Sales ({petrolLitresSold.toFixed(2)} L)</span>
                         <span className="font-medium">₹{petrolAmount.toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</span>
                     </div>
@@ -607,22 +618,39 @@ function ShiftFormContents() {
 
                     <Separator className="my-2" />
                     
+                    {/* Step-by-step deductions */}
                     <div className="flex justify-between">
                         <span className="text-muted-foreground">Card Sales</span>
                         <span className="text-red-500">- ₹{cardAmount.toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</span>
                     </div>
+                    <div className="flex justify-end text-muted-foreground pr-1">
+                        <span className="text-xs">₹{afterCard.toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</span>
+                    </div>
+
                      <div className="flex justify-between">
                         <span className="text-muted-foreground">UPI Sales</span>
                         <span className="text-red-500">- ₹{upiAmount.toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</span>
                     </div>
+                    <div className="flex justify-end text-muted-foreground pr-1">
+                        <span className="text-xs">₹{afterUpi.toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</span>
+                    </div>
+
                      <div className="flex justify-between">
                         <span className="text-muted-foreground">Credit Sales</span>
                         <span className="text-red-500">- ₹{totalCredit.toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</span>
                     </div>
+                     <div className="flex justify-end text-muted-foreground pr-1">
+                        <span className="text-xs">₹{afterCredit.toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</span>
+                    </div>
+
                      <div className="flex justify-between">
                         <span className="text-muted-foreground">Expenses</span>
                         <span className="text-red-500">- ₹{totalExpenses.toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</span>
                     </div>
+                     <div className="flex justify-end text-muted-foreground pr-1">
+                        <span className="text-xs">₹{afterExpenses.toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</span>
+                    </div>
+                    
                      <div className="flex justify-between">
                         <span className="text-muted-foreground">Payments</span>
                         <span className="text-red-500">- ₹{totalPayments.toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</span>
@@ -630,7 +658,7 @@ function ShiftFormContents() {
                     
                     <Separator className="my-2" />
 
-                     <div className="flex justify-between font-medium">
+                     <div className="flex justify-between font-medium text-base">
                         <span>Expected Cash</span>
                         <span>₹{expectedCash.toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</span>
                     </div>
@@ -713,5 +741,3 @@ export default function ShiftPage() {
     </Form>
   )
 }
-
-    
