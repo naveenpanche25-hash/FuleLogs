@@ -77,7 +77,6 @@ const formSchema = z.object({
   shift: z.enum(["Morning", "Evening", "Night"]),
   staffName: z.string().min(1, { message: "Staff name is required." }),
   nozzleReadings: z.array(nozzleReadingSchema).min(1, "At least one nozzle reading is required."),
-  cash: z.coerce.number().optional().default(0),
   card: z.coerce.number().optional().default(0),
   upi: z.coerce.number().optional().default(0),
   creditSales: z.array(creditSaleSchema).optional(),
@@ -125,21 +124,19 @@ function ShiftFormContents() {
 
     const formValues = useWatch({ control });
 
+    // --- CALCULATIONS ---
+
     const { petrolLitresSold, dieselLitresSold } = formValues.nozzleReadings?.reduce((acc, reading) => {
         const sold = (reading.closingReading || 0) - (reading.openingReading || 0);
         if (sold > 0) {
-            const nozzle = nozzleData.find(n => n.id === reading.nozzleId);
-            if (nozzle) {
-                if (nozzle.fuelType === 'Petrol') {
-                    acc.petrolLitresSold += sold;
-                } else if (nozzle.fuelType === 'Diesel') {
-                    acc.dieselLitresSold += sold;
-                }
+            if (reading.fuelType === 'Petrol') {
+                acc.petrolLitresSold += sold;
+            } else if (reading.fuelType === 'Diesel') {
+                acc.dieselLitresSold += sold;
             }
         }
         return acc;
     }, { petrolLitresSold: 0, dieselLitresSold: 0 }) || { petrolLitresSold: 0, dieselLitresSold: 0 };
-
 
     const totalSalesAmount = formValues.nozzleReadings?.reduce((acc, reading) => {
         const sold = (reading.closingReading || 0) - (reading.openingReading || 0);
@@ -150,15 +147,16 @@ function ShiftFormContents() {
     const totalExpenses = formValues.expenses?.reduce((acc, expense) => acc + (expense.amount || 0), 0) || 0;
     const totalPayments = formValues.payments?.reduce((acc, payment) => acc + (payment.amount || 0), 0) || 0;
     const totalCredit = formValues.creditSales?.reduce((acc, sale) => acc + (sale.amount || 0), 0) || 0;
+    const cashDeposit = formValues.cashDeposit || 0;
 
     const notes = formValues.notes || {};
     const cashFromNotes = (notes.n2000 * 2000) + (notes.n500 * 500) + (notes.n200 * 200) + (notes.n100 * 100) + (notes.n50 * 50) + (notes.n20 * 20) + (notes.n10 * 10) + (notes.coins || 0);
 
-    const totalCollection = cashFromNotes + (formValues.card || 0) + (formValues.upi || 0) + (totalCredit || 0);
-    const difference = totalSalesAmount - totalCollection;
+    const totalCollection = cashFromNotes + (formValues.card || 0) + (formValues.upi || 0) + totalCredit;
+    const difference = totalCollection - totalSalesAmount;
     
-    const cashDeposit = formValues.cashDeposit || 0;
-    const finalBalance = totalCollection - totalExpenses - totalPayments - cashDeposit;
+    const finalBalance = cashFromNotes - totalExpenses - totalPayments - cashDeposit;
+
 
     return (
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
@@ -267,7 +265,6 @@ function ShiftFormContents() {
                 <CardContent>
                     <div className="space-y-4">
                         {nozzleFields.map((field, index) => {
-                            const nozzleInfo = nozzleData.find(n => n.id === field.nozzleId);
                             return (
                                 <div key={field.id} className="grid grid-cols-1 sm:grid-cols-4 gap-4 p-4 border rounded-lg relative">
                                     <div className="sm:col-span-1">
@@ -589,31 +586,35 @@ function ShiftFormContents() {
                            <span>{dieselLitresSold.toFixed(2)} L</span>
                         </div>
                     </div>
-                    <div className="flex justify-between items-center">
-                        <span className="text-muted-foreground">Total Sales Amount</span>
-                        <span className="font-bold text-lg">₹{totalSalesAmount.toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</span>
+                    <div className="flex justify-between items-center font-bold text-lg">
+                        <span >Total Sales</span>
+                        <span>₹{totalSalesAmount.toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</span>
                     </div>
+                    
+                    <Separator />
+
                      <div className="flex justify-between items-center">
                         <span className="text-muted-foreground">Total Collections</span>
                         <span>₹{totalCollection.toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</span>
                     </div>
-                    <Separator />
                     <div className="flex justify-between items-center font-medium">
                         <span className={cn(difference !== 0 && "text-destructive font-bold")}>Short / Excess</span>
-                        <span className={cn(difference !== 0 && "text-destructive font-bold")}>₹{difference.toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</span>
+                        <span className={cn(difference > 0 ? "text-green-500" : difference < 0 ? "text-destructive" : "", "font-bold")}>
+                            {difference.toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2})}
+                        </span>
                     </div>
                      <Separator />
                       <div className="flex justify-between items-center">
                         <span className="text-muted-foreground">Expenses</span>
-                        <span>- ₹{totalExpenses.toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</span>
+                        <span className="text-red-500">- ₹{totalExpenses.toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</span>
                     </div>
                      <div className="flex justify-between items-center">
                         <span className="text-muted-foreground">Payments</span>
-                        <span>- ₹{totalPayments.toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</span>
+                        <span className="text-red-500">- ₹{totalPayments.toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</span>
                     </div>
                      <div className="flex justify-between items-center">
                         <span className="text-muted-foreground">Cash Deposit</span>
-                        <span>- ₹{cashDeposit.toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</span>
+                        <span className="text-red-500">- ₹{cashDeposit.toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</span>
                     </div>
                     <div className="flex justify-between items-center text-xl font-bold">
                         <span>Net Balance</span>
@@ -682,3 +683,5 @@ export default function ShiftPage() {
     </Form>
   )
 }
+
+  
