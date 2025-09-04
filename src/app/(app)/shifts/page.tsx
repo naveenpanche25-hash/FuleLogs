@@ -152,10 +152,10 @@ function ShiftFormContents() {
     const notes = formValues.notes || {};
     const cashFromNotes = (notes.n2000 * 2000) + (notes.n500 * 500) + (notes.n200 * 200) + (notes.n100 * 100) + (notes.n50 * 50) + (notes.n20 * 20) + (notes.n10 * 10) + (notes.coins || 0);
 
-    const totalCollection = cashFromNotes + (formValues.card || 0) + (formValues.upi || 0) + totalCredit;
+    const totalCollection = cashFromNotes + (formValues.card || 0) + (formValues.upi || 0) + totalCredit + cashDeposit;
     const difference = totalCollection - totalSalesAmount;
     
-    const finalBalance = cashFromNotes - totalExpenses - totalPayments - cashDeposit;
+    const finalBalance = cashFromNotes - totalExpenses - totalPayments;
 
 
     return (
@@ -517,10 +517,10 @@ function ShiftFormContents() {
                 </CardHeader>
                 <CardContent>
                     <FormField control={control} name="cashDeposit" render={({ field }) => (
-                        <FormItem className="mb-6"><FormLabel>Cash Deposited</FormLabel><FormControl><Input type="number" placeholder="0.00" {...field} /></FormControl><FormMessage /></FormItem>
+                        <FormItem className="mb-6"><FormLabel>Cash Deposit (Inflow)</FormLabel><FormControl><Input type="number" placeholder="0.00" {...field} /></FormControl><FormMessage /></FormItem>
                     )} />
                     
-                    <Label>Other Payments</Label>
+                    <Label>Other Payments (Outflow)</Label>
                     <div className="space-y-4 mt-2">
                         {paymentFields.map((field, index) => (
                              <div key={field.id} className="grid grid-cols-1 sm:grid-cols-3 gap-4">
@@ -612,12 +612,8 @@ function ShiftFormContents() {
                         <span className="text-muted-foreground">Payments</span>
                         <span className="text-red-500">- ₹{totalPayments.toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</span>
                     </div>
-                     <div className="flex justify-between items-center">
-                        <span className="text-muted-foreground">Cash Deposit</span>
-                        <span className="text-red-500">- ₹{cashDeposit.toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</span>
-                    </div>
                     <div className="flex justify-between items-center text-xl font-bold">
-                        <span>Net Balance</span>
+                        <span>Net Cash Balance</span>
                         <span>₹{finalBalance.toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</span>
                     </div>
                 </CardContent>
@@ -683,5 +679,3 @@ export default function ShiftPage() {
     </Form>
   )
 }
-
-    
