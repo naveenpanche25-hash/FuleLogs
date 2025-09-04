@@ -94,6 +94,7 @@ export default function StockPage() {
                 <DipChart
                     tank={petrolTank}
                     currentLitres={petrolStock.closing}
+                    fuelColor="hsl(var(--chart-1))"
                 />
             </CardContent>
         </Card>
