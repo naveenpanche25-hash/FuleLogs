@@ -202,10 +202,22 @@ function ShiftFormContents() {
                 </CardHeader>
                 <CardContent className="grid sm:grid-cols-2 lg:grid-cols-4 gap-6">
                     <FormField control={control} name="openingReading" render={({ field }) => (
-                        <FormItem> <FormLabel>Opening Reading</FormLabel> <FormControl> <Input type="number" {...field} /> </FormControl> <FormMessage /> </FormItem>
+                        <FormItem>
+                            <FormLabel>Opening Reading</FormLabel>
+                            <FormControl>
+                                <Input type="number" {...field} />
+                            </FormControl>
+                            <FormMessage />
+                        </FormItem>
                     )} />
                      <FormField control={control} name="closingReading" render={({ field }) => (
-                        <FormItem> <FormLabel>Closing Reading</FormLabel> <FormControl> <Input type="number" {...field} /> </FormControl> <FormMessage /> </FormItem>
+                        <FormItem>
+                            <FormLabel>Closing Reading</FormLabel>
+                            <FormControl>
+                                <Input type="number" {...field} />
+                            </FormControl>
+                            <FormMessage />
+                        </FormItem>
                     )} />
                     <div className="space-y-2">
                         <FormLabel>Litres Sold</FormLabel>
@@ -214,7 +226,13 @@ function ShiftFormContents() {
                         </div>
                     </div>
                      <FormField control={control} name="rate" render={({ field }) => (
-                        <FormItem> <FormLabel>Rate</FormLabel> <FormControl> <Input type="number" {...field} /> </FormControl> <FormMessage /> </FormItem>
+                        <FormItem>
+                            <FormLabel>Rate</FormLabel>
+                            <FormControl>
+                                <Input type="number" {...field} />
+                            </FormControl>
+                            <FormMessage />
+                        </FormItem>
                     )} />
                 </CardContent>
             </Card>
@@ -225,19 +243,49 @@ function ShiftFormContents() {
                 </CardHeader>
                 <CardContent className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
                     <FormField control={control} name="cash" render={({ field }) => (
-                        <FormItem> <FormLabel>Cash</FormLabel> <FormControl> <Input type="number" placeholder="0.00" {...field} /> </FormControl> <FormMessage /> </FormItem>
+                        <FormItem>
+                            <FormLabel>Cash</FormLabel>
+                            <FormControl>
+                                <Input type="number" placeholder="0.00" {...field} />
+                            </FormControl>
+                            <FormMessage />
+                        </FormItem>
                     )} />
                     <FormField control={control} name="card" render={({ field }) => (
-                        <FormItem> <FormLabel>Card</FormLabel> <FormControl> <Input type="number" placeholder="0.00" {...field} /> </FormControl> <FormMessage /> </FormItem>
+                        <FormItem>
+                            <FormLabel>Card</FormLabel>
+                            <FormControl>
+                                <Input type="number" placeholder="0.00" {...field} />
+                            </FormControl>
+                            <FormMessage />
+                        </FormItem>
                     )} />
                     <FormField control={control} name="upi" render={({ field }) => (
-                        <FormItem> <FormLabel>UPI</FormLabel> <FormControl> <Input type="number" placeholder="0.00" {...field} /> </FormControl> <FormMessage /> </FormItem>
+                        <FormItem>
+                            <FormLabel>UPI</FormLabel>
+                            <FormControl>
+                                <Input type="number" placeholder="0.00" {...field} />
+                            </FormControl>
+                            <FormMessage />
+                        </FormItem>
                     )} />
                     <FormField control={control} name="credit" render={({ field }) => (
-                        <FormItem> <FormLabel>Credit Sale</FormLabel> <FormControl> <Input type="number" placeholder="0.00" {...field} /> </FormControl> <FormMessage /> </FormItem>
+                        <FormItem>
+                            <FormLabel>Credit Sale</FormLabel>
+                            <FormControl>
+                                <Input type="number" placeholder="0.00" {...field} />
+                            </FormControl>
+                            <FormMessage />
+                        </FormItem>
                     )} />
                     <FormField control={control} name="expenses" render={({ field }) => (
-                        <FormItem> <FormLabel>Expenses</FormLabel> <FormControl> <Input type="number" placeholder="0.00" {...field} /> </FormControl> <FormMessage /> </FormItem>
+                        <FormItem>
+                            <FormLabel>Expenses</FormLabel>
+                            <FormControl>
+                                <Input type="number" placeholder="0.00" {...field} />
+                            </FormControl>
+                            <FormMessage />
+                        </FormItem>
                     )} />
                 </CardContent>
             </Card>
@@ -312,3 +360,5 @@ export default function ShiftPage() {
     </Form>
   )
 }
+
+    
