@@ -6,6 +6,15 @@ import { Bell, PlusCircle } from "lucide-react";
 import { SidebarTrigger } from "@/components/ui/sidebar";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { Button } from "./ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
+import { NewEntryForm } from "./new-entry-form";
 
 const pageTitles: { [key: string]: string } = {
   "/dashboard": "Dashboard",
@@ -27,10 +36,23 @@ export function AppHeader() {
         <h1 className="text-xl font-semibold tracking-tight">{title}</h1>
       </div>
       <div className="flex items-center gap-2">
-        <Button size="sm" className="hidden sm:flex">
-            <PlusCircle className="mr-2 size-4" />
-            New Entry
-        </Button>
+        <Dialog>
+          <DialogTrigger asChild>
+            <Button size="sm" className="hidden sm:flex">
+                <PlusCircle className="mr-2 size-4" />
+                New Entry
+            </Button>
+          </DialogTrigger>
+          <DialogContent className="sm:max-w-2xl">
+            <DialogHeader>
+              <DialogTitle>New Sales Entry</DialogTitle>
+              <DialogDescription>
+                Log a new fuel sale. Fill in the details below.
+              </DialogDescription>
+            </DialogHeader>
+            <NewEntryForm />
+          </DialogContent>
+        </Dialog>
         <Button variant="ghost" size="icon" className="relative">
           <Bell className="h-5 w-5" />
           <span className="absolute right-1.5 top-1.5 flex h-2 w-2 rounded-full bg-accent" />
