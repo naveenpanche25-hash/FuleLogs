@@ -1,4 +1,5 @@
 
+
 "use client";
 
 import React from "react";
@@ -91,6 +92,11 @@ const oilSaleSchema = z.object({
     path: ["customerName"],
 });
 
+const depositSchema = z.object({
+    customerName: z.string().min(1, "Customer Name is required."),
+    amount: z.coerce.number().min(1, "Amount must be > 0."),
+});
+
 
 const formSchema = z.object({
   date: z.date({ required_error: "A date is required." }),
@@ -98,7 +104,7 @@ const formSchema = z.object({
   staffName: z.string().min(1, { message: "Staff name is required." }),
   nozzleReadings: z.array(nozzleReadingSchema).min(1, "At least one nozzle reading is required."),
   oilSales: z.array(oilSaleSchema).optional(),
-  cashDeposit: z.coerce.number().optional().default(0),
+  deposits: z.array(depositSchema).optional(),
   card: z.coerce.number().optional().default(0),
   upi: z.coerce.number().optional().default(0),
   creditSales: z.array(creditSaleSchema).optional(),
@@ -148,6 +154,11 @@ function ShiftFormContents() {
         name: "oilSales",
     });
 
+    const { fields: depositFields, append: appendDeposit, remove: removeDeposit } = useFieldArray({
+        control,
+        name: "deposits",
+    });
+
     const formValues = useWatch({ control });
 
     // --- CALCULATIONS ---
@@ -168,9 +179,10 @@ function ShiftFormContents() {
 
     const oilCashSales = React.useMemo(() => formValues.oilSales?.filter(s => s.paymentMode === 'Cash').reduce((acc, sale) => acc + (sale.amount || 0), 0) || 0, [formValues.oilSales]);
     const oilCreditSales = React.useMemo(() => formValues.oilSales?.filter(s => s.paymentMode === 'Credit').reduce((acc, sale) => acc + (sale.amount || 0), 0) || 0, [formValues.oilSales]);
-
+    
+    const cashDeposit = React.useMemo(() => formValues.deposits?.reduce((acc, deposit) => acc + (deposit.amount || 0), 0) || 0, [formValues.deposits]);
+    
     const totalSales = petrolAmount + dieselAmount + oilCashSales;
-    const cashDeposit = formValues.cashDeposit || 0;
     const grossReceivable = totalSales + cashDeposit;
 
     const cardAmount = formValues.card || 0;
@@ -185,7 +197,7 @@ function ShiftFormContents() {
     const notes = formValues.notes || {};
     const actualCash = React.useMemo(() => (notes.n2000 * 2000) + (notes.n500 * 500) + (notes.n200 * 200) + (notes.n100 * 100) + (notes.n50 * 50) + (notes.n20 * 20) + (notes.n10 * 10) + (notes.coins || 0), [notes]);
     
-    const difference = expectedCash - actualCash;
+    const difference = actualCash - expectedCash;
 
 
     return (
@@ -463,14 +475,49 @@ function ShiftFormContents() {
                     <CardTitle>Deposits</CardTitle>
                     <CardDescription>Log any cash deposits made during the shift.</CardDescription>
                 </CardHeader>
-                <CardContent className="space-y-4">
-                    <FormField control={control} name="cashDeposit" render={({ field }) => (
-                        <FormItem>
-                            <FormLabel>Cash Deposit Amount</FormLabel>
-                            <FormControl><Input type="number" placeholder="0.00" {...field} /></FormControl>
-                            <FormMessage />
-                        </FormItem>
-                    )} />
+                <CardContent>
+                     <div className="space-y-4">
+                        {depositFields.map((field, index) => (
+                             <div key={field.id} className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                                <FormField
+                                    control={control}
+                                    name={`deposits.${index}.customerName`}
+                                    render={({ field }) => (
+                                        <FormItem className="sm:col-span-2">
+                                            <FormLabel>Deposited By (Customer Name)</FormLabel>
+                                            <FormControl><Input placeholder="e.g., John Doe" {...field} /></FormControl>
+                                            <FormMessage />
+                                        </FormItem>
+                                    )}
+                                />
+                                <div className="flex items-end gap-2">
+                                <FormField
+                                    control={control}
+                                    name={`deposits.${index}.amount`}
+                                    render={({ field }) => (
+                                        <FormItem className="flex-1">
+                                            <FormLabel>Amount</FormLabel>
+                                            <FormControl><Input type="number" placeholder="0.00" {...field} /></FormControl>
+                                            <FormMessage />
+                                        </FormItem>
+                                    )}
+                                />
+                                    <Button type="button" variant="destructive" size="icon" onClick={() => removeDeposit(index)}>
+                                        <Trash2 className="h-4 w-4" />
+                                    </Button>
+                                </div>
+                            </div>
+                        ))}
+                    </div>
+                    <Button 
+                        type="button" 
+                        variant="outline" 
+                        size="sm" 
+                        className="mt-4"
+                        onClick={() => appendDeposit({ customerName: '', amount: 0 })}
+                    >
+                        <PlusCircle className="mr-2 h-4 w-4" /> Add Deposit
+                    </Button>
                 </CardContent>
             </Card>
 
@@ -802,10 +849,10 @@ function ShiftFormContents() {
                     <Separator className="my-2" />
 
                     <div className="flex justify-between font-bold text-lg">
-                        <span className={cn(difference < 0 && "text-green-500", difference > 0 && "text-red-500")}>
-                           {difference === 0 ? "Difference" : difference < 0 ? "Excess" : "Short"}
+                        <span className={cn(difference < 0 && "text-red-500", difference > 0 && "text-green-500")}>
+                           {difference === 0 ? "Difference" : difference > 0 ? "Excess" : "Short"}
                         </span>
-                        <span className={cn(difference < 0 && "text-green-500", difference > 0 && "text-red-500")}>
+                        <span className={cn(difference < 0 && "text-red-500", difference > 0 && "text-green-500")}>
                            ₹{Math.abs(difference).toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2})}
                         </span>
                     </div>
@@ -839,7 +886,7 @@ export default function ShiftPage() {
                 rate: n.fuelType === 'Petrol' ? rates.petrol : rates.diesel,
             })),
             oilSales: [],
-            cashDeposit: 0,
+            deposits: [],
             card: 0,
             upi: 0,
             creditSales: [],
@@ -874,5 +921,3 @@ export default function ShiftPage() {
     </Form>
   )
 }
-
-    
