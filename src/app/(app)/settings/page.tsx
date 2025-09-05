@@ -364,15 +364,15 @@ export default function SettingsPage() {
                     </div>
                     <div className="space-y-2">
                         <Label htmlFor="tank-diameter">Diameter (mm)</Label>
-                        <Input id="tank-diameter" type="number" placeholder="e.g., 2000" value={newTank.diameter || ''} onChange={e => setNewTank(p => ({...p, diameter: parseInt(e.target.value, 10)}))} />
+                        <Input id="tank-diameter" type="number" placeholder="e.g., 2000" value={newTank.diameter || ''} onChange={e => setNewTank(p => ({...p, diameter: e.target.value === '' ? 0 : parseInt(e.target.value, 10)}))} />
                     </div>
                     <div className="space-y-2">
                         <Label htmlFor="tank-length">Length (mm)</Label>
-                        <Input id="tank-length" type="number" placeholder="e.g., 5409" value={newTank.length || ''} onChange={e => setNewTank(p => ({...p, length: parseInt(e.target.value, 10)}))} />
+                        <Input id="tank-length" type="number" placeholder="e.g., 5409" value={newTank.length || ''} onChange={e => setNewTank(p => ({...p, length: e.target.value === '' ? 0 : parseInt(e.target.value, 10)}))} />
                     </div>
                      <div className="space-y-2">
                         <Label htmlFor="tank-capacity">Capacity (L)</Label>
-                        <Input id="tank-capacity" type="number" placeholder="e.g., 20000" value={newTank.capacity || ''} onChange={e => setNewTank(p => ({...p, capacity: parseInt(e.target.value, 10)}))} />
+                        <Input id="tank-capacity" type="number" placeholder="e.g., 20000" value={newTank.capacity || ''} onChange={e => setNewTank(p => ({...p, capacity: e.target.value === '' ? 0 : parseInt(e.target.value, 10)}))} />
                     </div>
                 </div>
                 <Button type="submit" className="self-start">Add Tank</Button>
