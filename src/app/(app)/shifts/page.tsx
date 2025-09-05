@@ -201,7 +201,17 @@ function ShiftFormContents() {
     const expectedCash = grossReceivable - cardAmount - upiAmount - totalCredit - totalExpenses - totalPayments;
     
     const notes = formValues.notes || {};
-    const actualCash = React.useMemo(() => (notes.n2000 * 2000) + (notes.n500 * 500) + (notes.n200 * 200) + (notes.n100 * 100) + (notes.n50 * 50) + (notes.n20 * 20) + (notes.n10 * 10) + (notes.coins || 0), [notes]);
+    const actualCash = React.useMemo(() => {
+        const n2000 = (notes.n2000 || 0) * 2000;
+        const n500 = (notes.n500 || 0) * 500;
+        const n200 = (notes.n200 || 0) * 200;
+        const n100 = (notes.n100 || 0) * 100;
+        const n50 = (notes.n50 || 0) * 50;
+        const n20 = (notes.n20 || 0) * 20;
+        const n10 = (notes.n10 || 0) * 10;
+        const coins = notes.coins || 0;
+        return n2000 + n500 + n200 + n100 + n50 + n20 + n10 + coins;
+    }, [notes]);
     
     const difference = actualCash - expectedCash;
 
