@@ -19,7 +19,7 @@ import {
   TabsTrigger,
 } from "@/components/ui/tabs";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { staffData, Staff, nozzleData as initialNozzleData } from "@/lib/data";
+import { staffData, Staff, nozzleData as initialNozzleData, Tank, initialTankData } from "@/lib/data";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { MoreHorizontal, Pencil, Trash2, Upload } from "lucide-react";
@@ -28,14 +28,16 @@ import React from "react";
 import { useToast } from "@/hooks/use-toast";
 import Image from "next/image";
 import { useSettings } from "@/context/settings-context";
+import { useTanks } from "@/context/tanks-context";
 
 type Machine = { id: string; name: string };
 type Nozzle = { id: string; machineId: string; fuelType: 'Petrol' | 'Diesel' };
-type Tank = { id: string; name: string; capacity: number };
+
 
 export default function SettingsPage() {
     const { toast } = useToast();
     const { settings, setSettings } = useSettings();
+    const { tanks, setTanks } = useTanks();
 
     // General Settings State
     const [pumpName, setPumpName] = React.useState(settings.pumpName);
@@ -63,11 +65,7 @@ export default function SettingsPage() {
     const [newNozzle, setNewNozzle] = React.useState({id: '', machineId: '', fuelType: 'Petrol' as 'Petrol' | 'Diesel'});
 
     // Tank State
-    const [tanks, setTanks] = React.useState<Tank[]>(() => [
-        { id: 'T1', name: 'Petrol Tank 1', capacity: 20000 },
-        { id: 'T2', name: 'Diesel Tank 1', capacity: 30000 },
-    ]);
-    const [newTank, setNewTank] = React.useState({name: '', capacity: 0});
+    const [newTank, setNewTank] = React.useState<Omit<Tank, 'id' | 'fuelType'>>({name: '', capacity: 0, diameter: 0, length: 0, initialStock: 0});
 
     const handleGeneralSettingsSave = (e: React.FormEvent) => {
         e.preventDefault();
@@ -130,15 +128,29 @@ export default function SettingsPage() {
 
     const handleAddTank = (e: React.FormEvent) => {
         e.preventDefault();
-        if(newTank.name && newTank.capacity > 0) {
+        if(newTank.name && newTank.capacity > 0 && newTank.diameter > 0 && newTank.length > 0) {
             const newEntry: Tank = {
-                id: `T${tanks.length + 1}`,
-                name: newTank.name,
-                capacity: newTank.capacity
+                id: `T${tanks.petrol.length + tanks.diesel.length + 1}`,
+                fuelType: newTank.name.toLowerCase().includes('petrol') ? 'Petrol' : 'Diesel',
+                ...newTank
             };
-            setTanks(prev => [...prev, newEntry]);
-            setNewTank({name: '', capacity: 0});
+            
+            const newTanks = { ...tanks };
+            if (newEntry.fuelType === 'Petrol') {
+                newTanks.petrol.push(newEntry);
+            } else {
+                newTanks.diesel.push(newEntry);
+            }
+            
+            setTanks(newTanks);
+            setNewTank({name: '', capacity: 0, diameter: 0, length: 0, initialStock: 0});
             toast({ title: "Tank Added", description: `Tank ${newTank.name} has been added.` });
+        } else {
+            toast({
+                title: "Missing Information",
+                description: "Please fill out all tank details.",
+                variant: "destructive",
+            });
         }
     }
 
@@ -296,20 +308,30 @@ export default function SettingsPage() {
           <CardHeader>
             <CardTitle>Fuel Tanks</CardTitle>
             <CardDescription>
-              Manage your underground fuel storage tanks.
+              Manage your underground fuel storage tanks. Specify dimensions in millimeters (mm) and capacities in Litres (L).
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-6">
-            <form onSubmit={handleAddTank} className="flex items-end gap-4 rounded-lg border p-4">
-                <div className="flex-1 space-y-2">
-                    <Label htmlFor="tank-name">Tank Name / ID</Label>
-                    <Input id="tank-name" placeholder="e.g., Petrol Tank 1" value={newTank.name} onChange={e => setNewTank(p => ({...p, name: e.target.value}))}/>
+            <form onSubmit={handleAddTank} className="flex flex-col gap-4 rounded-lg border p-4">
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4">
+                    <div className="lg:col-span-2 space-y-2">
+                        <Label htmlFor="tank-name">Tank Name / ID</Label>
+                        <Input id="tank-name" placeholder="e.g., Petrol Tank 1" value={newTank.name} onChange={e => setNewTank(p => ({...p, name: e.target.value}))}/>
+                    </div>
+                    <div className="space-y-2">
+                        <Label htmlFor="tank-diameter">Diameter (mm)</Label>
+                        <Input id="tank-diameter" type="number" placeholder="e.g., 2000" value={newTank.diameter || ''} onChange={e => setNewTank(p => ({...p, diameter: parseInt(e.target.value, 10)}))} />
+                    </div>
+                    <div className="space-y-2">
+                        <Label htmlFor="tank-length">Length (mm)</Label>
+                        <Input id="tank-length" type="number" placeholder="e.g., 5409" value={newTank.length || ''} onChange={e => setNewTank(p => ({...p, length: parseInt(e.target.value, 10)}))} />
+                    </div>
+                     <div className="space-y-2">
+                        <Label htmlFor="tank-capacity">Capacity (L)</Label>
+                        <Input id="tank-capacity" type="number" placeholder="e.g., 20000" value={newTank.capacity || ''} onChange={e => setNewTank(p => ({...p, capacity: parseInt(e.target.value, 10)}))} />
+                    </div>
                 </div>
-                <div className="flex-1 space-y-2">
-                    <Label htmlFor="tank-capacity">Capacity (Litres)</Label>
-                    <Input id="tank-capacity" type="number" placeholder="e.g., 20000" value={newTank.capacity || ''} onChange={e => setNewTank(p => ({...p, capacity: parseInt(e.target.value, 10)}))} />
-                </div>
-                <Button type="submit">Add Tank</Button>
+                <Button type="submit" className="self-start">Add Tank</Button>
             </form>
              <div>
                  <h3 className="font-semibold mb-4 mt-6">Current Tanks</h3>
@@ -317,16 +339,24 @@ export default function SettingsPage() {
                     <TableHeader>
                         <TableRow>
                             <TableHead>Tank ID</TableHead>
+                            <TableHead>Fuel Type</TableHead>
                             <TableHead>Tank Name</TableHead>
-                             <TableHead className="text-right">Capacity (L)</TableHead>
+                            <TableHead className="text-right">Diameter (mm)</TableHead>
+                            <TableHead className="text-right">Length (mm)</TableHead>
+                            <TableHead className="text-right">Capacity (L)</TableHead>
                         </TableRow>
                     </TableHeader>
                     <TableBody>
-                        {tanks.map((tank) => (
+                        {[...tanks.petrol, ...tanks.diesel].map((tank) => (
                            <TableRow key={tank.id}>
                                <TableCell className="font-mono">{tank.id}</TableCell>
+                               <TableCell>
+                                    <Badge variant={tank.fuelType === 'Petrol' ? 'default' : 'secondary'}>{tank.fuelType}</Badge>
+                                </TableCell>
                                <TableCell className="font-medium">{tank.name}</TableCell>
-                               <TableCell className="text-right">{tank.capacity.toLocaleString('en-IN')}</TableCell>
+                               <TableCell className="text-right">{tank.diameter.toLocaleString('en-IN')}</TableCell>
+                               <TableCell className="text-right">{tank.length.toLocaleString('en-IN')}</TableCell>
+                               <TableCell className="text-right font-semibold">{tank.capacity.toLocaleString('en-IN')}</TableCell>
                            </TableRow>
                         ))}
                     </TableBody>

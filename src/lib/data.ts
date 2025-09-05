@@ -95,29 +95,43 @@ export type ShiftReport = z.infer<typeof shiftFormSchema> & {
 }
 
 export type Tank = {
+    id: string;
+    fuelType: 'Petrol' | 'Diesel';
+    name: string;
     diameter: number;
     length: number;
     capacity: number;
     initialStock: number;
 }
 
-export const TANK_DETAILS: { petrol: Tank, diesel: Tank } = {
-  petrol: {
+export type Tanks = {
+    petrol: Tank[];
+    diesel: Tank[];
+}
+
+export const initialTankData: Tanks = {
+  petrol: [{
+    id: 'T1',
+    fuelType: 'Petrol',
+    name: 'Petrol Tank 1',
     diameter: 2000, // mm
     length: 5409, // mm
     capacity: 20000, // Litres
     initialStock: 10000, // Starting stock for calculations
-  },
-  diesel: {
+  }],
+  diesel: [{
+    id: 'T2',
+    fuelType: 'Diesel',
+    name: 'Diesel Tank 1',
     diameter: 2660, // mm
     length: 6630, // mm
     capacity: 30000, // Litres
     initialStock: 15000, // Starting stock for calculations
-  },
+  }],
 };
 
 
-export const calculateVolumeFromDip = (dipHeight: number, tank: Tank): number => {
+export const calculateVolumeFromDip = (dipHeight: number, tank: Omit<Tank, 'id' | 'name' | 'fuelType' | 'initialStock'>): number => {
     if (dipHeight <= 0) return 0;
     if (dipHeight >= tank.diameter) return tank.capacity;
 
@@ -297,5 +311,3 @@ if (typeof window !== 'undefined') {
         shiftReportData = [];
     }
 }
-
-    

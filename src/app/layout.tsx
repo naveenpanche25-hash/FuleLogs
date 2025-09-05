@@ -6,6 +6,7 @@ import { Toaster } from '@/components/ui/toaster';
 import { AuthProvider } from '@/context/auth-context';
 import { SettingsProvider } from '@/context/settings-context';
 import { RatesProvider } from '@/context/rates-context';
+import { TanksProvider } from '@/context/tanks-context';
 
 export const metadata: Metadata = {
   title: 'FuelLog',
@@ -32,7 +33,9 @@ export default function RootLayout({
             <AuthProvider>
                 <SettingsProvider>
                     <RatesProvider>
-                        {children}
+                        <TanksProvider>
+                            {children}
+                        </TanksProvider>
                     </RatesProvider>
                 </SettingsProvider>
             </AuthProvider>

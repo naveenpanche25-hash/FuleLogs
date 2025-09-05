@@ -39,12 +39,13 @@ import { cn } from "@/lib/utils";
 import { CalendarIcon, Fuel, IndianRupee, PlusCircle, Trash2 } from "lucide-react";
 import { format } from "date-fns";
 import { useToast } from "@/hooks/use-toast";
-import { staffData, nozzleData, customerData, oilData, addShiftReport, ShiftReport, TANK_DETAILS, calculateVolumeFromDip } from "@/lib/data";
+import { staffData, nozzleData, customerData, oilData, addShiftReport, ShiftReport, calculateVolumeFromDip, Tanks } from "@/lib/data";
 import { Separator } from "@/components/ui/separator";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { useAuth } from "@/context/auth-context";
 import { useRates } from "@/context/rates-context";
 import { useRouter } from "next/navigation";
+import { useTanks } from "@/context/tanks-context";
 
 
 const nozzleReadingSchema = z.object({
@@ -138,6 +139,7 @@ function ShiftFormContents() {
     const { control, setValue, trigger, getValues } = useFormContext<z.infer<typeof formSchema>>();
     const { user } = useAuth();
     const { rates } = useRates();
+    const { tanks } = useTanks();
     const isAdmin = user?.role === 'Admin';
     
     const { fields: nozzleFields, append: appendNozzle, remove: removeNozzle } = useFieldArray({
@@ -236,13 +238,17 @@ function ShiftFormContents() {
 
     const petrolOpeningStock = React.useMemo(() => {
         const dip = formValues.openingDip?.petrol || 0;
-        return calculateVolumeFromDip(dip, TANK_DETAILS.petrol);
-    }, [formValues.openingDip?.petrol]);
+        const petrolTank = tanks.petrol[0]; // Assuming one petrol tank for now
+        if (!petrolTank) return 0;
+        return calculateVolumeFromDip(dip, petrolTank);
+    }, [formValues.openingDip?.petrol, tanks.petrol]);
 
     const dieselOpeningStock = React.useMemo(() => {
         const dip = formValues.openingDip?.diesel || 0;
-        return calculateVolumeFromDip(dip, TANK_DETAILS.diesel);
-    }, [formValues.openingDip?.diesel]);
+        const dieselTank = tanks.diesel[0]; // Assuming one diesel tank for now
+        if (!dieselTank) return 0;
+        return calculateVolumeFromDip(dip, dieselTank);
+    }, [formValues.openingDip?.diesel, tanks.diesel]);
 
 
     return (
@@ -1126,5 +1132,3 @@ export default function ShiftPage() {
     </Form>
   )
 }
-
-    

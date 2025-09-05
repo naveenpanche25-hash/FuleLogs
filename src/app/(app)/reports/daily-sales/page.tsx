@@ -1,4 +1,5 @@
 
+
 "use client";
 
 import React from "react";
@@ -17,8 +18,9 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table"
-import { ShiftReport, purchaseData as allPurchases, TANK_DETAILS, calculateVolumeFromDip } from "@/lib/data"
+import { ShiftReport, purchaseData as allPurchases, calculateVolumeFromDip } from "@/lib/data"
 import { format } from "date-fns"
+import { useTanks } from "@/context/tanks-context";
 
 type DailySalesRow = {
     date: Date;
@@ -99,10 +101,13 @@ function SalesTable({ title, data, fuelType }: { title: string, data: DailySales
 
 
 export default function DailySalesPage() {
+  const { tanks, loading } = useTanks();
   const [petrolData, setPetrolData] = React.useState<DailySalesRow[]>([]);
   const [dieselData, setDieselData] = React.useState<DailySalesRow[]>([]);
 
   React.useEffect(() => {
+    if(loading) return;
+
     const savedData = localStorage.getItem("fuellog_shiftReports");
     if (savedData) {
         const parsed: ShiftReport[] = JSON.parse(savedData).map((r: any) => ({
@@ -111,7 +116,13 @@ export default function DailySalesPage() {
         }));
 
         const processData = (fuelType: 'Petrol' | 'Diesel'): DailySalesRow[] => {
-            const tankDetails = TANK_DETAILS[fuelType.toLowerCase() as 'petrol' | 'diesel'];
+            const tankDetailsList = tanks[fuelType.toLowerCase() as 'petrol' | 'diesel'];
+            if (!tankDetailsList || tankDetailsList.length === 0) return [];
+            
+            // For simplicity, we'll use the first tank of a given fuel type.
+            // A more complex setup might involve multiple tanks.
+            const tankDetails = tankDetailsList[0]; 
+
             const dailyDataMap: Map<string, Partial<DailySalesRow>> = new Map();
             const sortedReports = parsed.sort((a,b) => a.date.getTime() - b.date.getTime());
 
@@ -144,7 +155,7 @@ export default function DailySalesPage() {
 
             const sortedDates = Array.from(dailyDataMap.keys()).sort();
             const finalDailyData: DailySalesRow[] = [];
-            let previousDayClosingStock = TANK_DETAILS[fuelType.toLowerCase() as 'petrol' | 'diesel'].initialStock; // Starting seed
+            let previousDayClosingStock = tankDetails.initialStock; // Starting seed
 
             for (const dateStr of sortedDates) {
                 const dayData = dailyDataMap.get(dateStr)!;
@@ -161,7 +172,8 @@ export default function DailySalesPage() {
                 const totalStock = openingStock + receipt;
                 const netSaleByMeter = dayData.meterSales! - dayData.testing!;
                 
-                // Closing stock is what's left after meter sales
+                // This is a simplification. A real dip reading at closing would be needed for perfect accuracy.
+                // Here, we assume closing stock is what's left after meter sales.
                 const closingStock = totalStock - netSaleByMeter;
                 
                 // Sale by dip is the difference between opening and closing stock (accounting for receipts)
@@ -189,7 +201,11 @@ export default function DailySalesPage() {
         setPetrolData(processData('Petrol'));
         setDieselData(processData('Diesel'));
     }
-  }, []);
+  }, [tanks, loading]);
+
+  if (loading) {
+      return <div>Loading tank configurations...</div>
+  }
 
   return (
     <div className="space-y-6">
@@ -206,5 +222,3 @@ export default function DailySalesPage() {
     </div>
   )
 }
-
-    

@@ -19,9 +19,10 @@ import {
   TableRow,
 } from "@/components/ui/table"
 import { Progress } from "@/components/ui/progress"
-import { TANK_DETAILS, ShiftReport, Purchase } from "@/lib/data"
+import { ShiftReport, Purchase } from "@/lib/data"
 import { DipChart } from "@/components/dip-chart"
 import { format } from "date-fns";
+import { useTanks } from "@/context/tanks-context";
 
 type StockData = {
     fuelType: 'Petrol' | 'Diesel';
@@ -32,17 +33,21 @@ type StockData = {
 };
 
 export default function StockPage() {
+    const { tanks, loading } = useTanks();
     const [stockData, setStockData] = React.useState<StockData[]>([]);
 
     React.useEffect(() => {
+        if (loading) return;
+
         const shiftReports: ShiftReport[] = JSON.parse(localStorage.getItem("fuellog_shiftReports") || "[]").map((r: any) => ({ ...r, date: new Date(r.date) }));
         const purchases: Purchase[] = JSON.parse(localStorage.getItem("fuellog_purchases") || "[]").map((p: any) => ({...p, loadingDate: new Date(p.loadingDate), unloadingDate: new Date(p.unloadingDate)}));
 
         const processStock = (fuelType: 'Petrol' | 'Diesel'): StockData => {
-            const tank = TANK_DETAILS[fuelType.toLowerCase() as 'petrol' | 'diesel'];
-            let currentStock = tank.initialStock;
-
-            const todayStr = format(new Date(), 'yyyy-MM-dd');
+            const tankList = tanks[fuelType.toLowerCase() as 'petrol' | 'diesel'];
+            if (!tankList || tankList.length === 0) {
+                 return { fuelType, opening: 0, sold: 0, purchased: 0, closing: 0 };
+            }
+            const initialStock = tankList.reduce((acc, tank) => acc + tank.initialStock, 0);
 
             const totalSold = shiftReports.reduce((acc, report) => {
                  const salesInShift = report.nozzleReadings
@@ -59,9 +64,9 @@ export default function StockPage() {
                 return acc;
             }, 0);
             
-            const closingStock = tank.initialStock + totalPurchased - totalSold;
-
-            // For opening stock, we consider today's sales and purchases
+            const closingStock = initialStock + totalPurchased - totalSold;
+            
+            const todayStr = format(new Date(), 'yyyy-MM-dd');
              const todayPurchased = purchases.filter(p => format(p.unloadingDate, 'yyyy-MM-dd') === todayStr && p.fuelType === fuelType).reduce((sum, p) => sum + p.quantity, 0);
              const todaySold = shiftReports.filter(r => format(r.date, 'yyyy-MM-dd') === todayStr).reduce((acc, report) => {
                  const salesInShift = report.nozzleReadings
@@ -70,7 +75,6 @@ export default function StockPage() {
                 const testingInShift = report.testing?.[fuelType.toLowerCase() as 'petrol' | 'diesel'] || 0;
                 return acc + salesInShift + testingInShift;
             }, 0);
-
 
             const openingStockToday = closingStock - todayPurchased + todaySold;
 
@@ -84,15 +88,15 @@ export default function StockPage() {
         };
 
         setStockData([processStock('Petrol'), processStock('Diesel')]);
-    }, []);
+    }, [tanks, loading]);
 
   const petrolStock = stockData.find(s => s.fuelType === 'Petrol');
   const dieselStock = stockData.find(s => s.fuelType === 'Diesel');
 
-  const petrolTank = TANK_DETAILS.petrol;
-  const dieselTank = TANK_DETAILS.diesel;
+  const petrolTank = tanks.petrol[0];
+  const dieselTank = tanks.diesel[0];
 
-  if (!petrolStock || !dieselStock) {
+  if (loading || !petrolStock || !dieselStock) {
       return <div>Loading stock data...</div>
   }
 
@@ -119,7 +123,9 @@ export default function StockPage() {
             </TableHeader>
             <TableBody>
               {stockData.map((stock) => {
-                  const capacity = stock.fuelType === 'Petrol' ? petrolTank.capacity : dieselTank.capacity;
+                  const tankList = tanks[stock.fuelType.toLowerCase() as 'petrol' | 'diesel'];
+                  const capacity = tankList.reduce((acc, tank) => acc + tank.capacity, 0);
+                  if (capacity === 0) return null;
                   const percentage = (stock.closing / capacity) * 100;
                   return (
                       <TableRow key={stock.fuelType}>
@@ -142,39 +148,41 @@ export default function StockPage() {
         </CardContent>
       </Card>
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-        <Card>
-            <CardHeader>
-                <CardTitle>Petrol Tank</CardTitle>
-                 <CardDescription>
-                    Diameter: {petrolTank.diameter}mm, Length: {petrolTank.length}mm
-                </CardDescription>
-            </CardHeader>
-            <CardContent>
-                <DipChart
-                    tank={petrolTank}
-                    currentLitres={petrolStock.closing}
-                    fuelColor="hsl(var(--chart-1))"
-                />
-            </CardContent>
-        </Card>
-         <Card>
-            <CardHeader>
-                <CardTitle>Diesel Tank</CardTitle>
-                <CardDescription>
-                    Diameter: {dieselTank.diameter}mm, Length: {dieselTank.length}mm
-                </CardDescription>
-            </CardHeader>
-            <CardContent>
-                 <DipChart
-                    tank={dieselTank}
-                    currentLitres={dieselStock.closing}
-                    fuelColor="hsl(var(--chart-2))"
-                />
-            </CardContent>
-        </Card>
+        {petrolTank && (
+            <Card>
+                <CardHeader>
+                    <CardTitle>{petrolTank.name}</CardTitle>
+                    <CardDescription>
+                        Diameter: {petrolTank.diameter}mm, Length: {petrolTank.length}mm
+                    </CardDescription>
+                </CardHeader>
+                <CardContent>
+                    <DipChart
+                        tank={petrolTank}
+                        currentLitres={petrolStock.closing}
+                        fuelColor="hsl(var(--chart-1))"
+                    />
+                </CardContent>
+            </Card>
+        )}
+         {dieselTank && (
+             <Card>
+                <CardHeader>
+                    <CardTitle>{dieselTank.name}</CardTitle>
+                    <CardDescription>
+                        Diameter: {dieselTank.diameter}mm, Length: {dieselTank.length}mm
+                    </CardDescription>
+                </CardHeader>
+                <CardContent>
+                    <DipChart
+                        tank={dieselTank}
+                        currentLitres={dieselStock.closing}
+                        fuelColor="hsl(var(--chart-2))"
+                    />
+                </CardContent>
+            </Card>
+         )}
       </div>
     </div>
   )
 }
-
-    
