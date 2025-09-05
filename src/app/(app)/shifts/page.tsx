@@ -104,6 +104,10 @@ const formSchema = z.object({
   shift: z.enum(["Morning", "Evening", "Night"]),
   staffName: z.string().min(1, { message: "Staff name is required." }),
   nozzleReadings: z.array(nozzleReadingSchema).min(1, "At least one nozzle reading is required."),
+  testing: z.object({
+    petrol: z.coerce.number().optional().default(0),
+    diesel: z.coerce.number().optional().default(0),
+  }).optional(),
   oilSales: z.array(oilSaleSchema).optional(),
   deposits: z.array(depositSchema).optional(),
   card: z.coerce.number().optional().default(0),
@@ -178,6 +182,10 @@ function ShiftFormContents() {
         }, { petrolAmount: 0, dieselAmount: 0 }) || { petrolAmount: 0, dieselAmount: 0 };
     }, [formValues.nozzleReadings]);
 
+    const petrolTestingValue = (formValues.testing?.petrol || 0) * rates.petrol;
+    const dieselTestingValue = (formValues.testing?.diesel || 0) * rates.diesel;
+    const totalTestingValue = petrolTestingValue + dieselTestingValue;
+
     const oilCashSales = React.useMemo(() => formValues.oilSales?.filter(s => s.paymentMode === 'Cash').reduce((acc, sale) => acc + (sale.amount || 0), 0) || 0, [formValues.oilSales]);
     const oilCreditSales = React.useMemo(() => formValues.oilSales?.filter(s => s.paymentMode === 'Credit').reduce((acc, sale) => acc + (sale.amount || 0), 0) || 0, [formValues.oilSales]);
     
@@ -188,7 +196,7 @@ function ShiftFormContents() {
         }, 0) || 0;
     }, [formValues.deposits]);
     
-    const totalSales = petrolAmount + dieselAmount + oilCashSales;
+    const totalSales = petrolAmount + dieselAmount + oilCashSales - totalTestingValue;
     const grossReceivable = totalSales + cashDeposit;
 
     const cardAmount = formValues.card || 0;
@@ -366,6 +374,37 @@ function ShiftFormContents() {
                             )
                         })}
                     </div>
+                </CardContent>
+            </Card>
+
+            <Card>
+                <CardHeader>
+                    <CardTitle>Fuel Testing</CardTitle>
+                    <CardDescription>Enter the quantity of fuel used for testing in Litres.</CardDescription>
+                </CardHeader>
+                <CardContent className="grid grid-cols-1 sm:grid-cols-2 gap-6">
+                    <FormField
+                        control={control}
+                        name="testing.petrol"
+                        render={({ field }) => (
+                            <FormItem>
+                                <FormLabel>Petrol Testing (L)</FormLabel>
+                                <FormControl><Input type="number" placeholder="0.00" {...field} /></FormControl>
+                                <FormMessage />
+                            </FormItem>
+                        )}
+                    />
+                    <FormField
+                        control={control}
+                        name="testing.diesel"
+                        render={({ field }) => (
+                            <FormItem>
+                                <FormLabel>Diesel Testing (L)</FormLabel>
+                                <FormControl><Input type="number" placeholder="0.00" {...field} /></FormControl>
+                                <FormMessage />
+                            </FormItem>
+                        )}
+                    />
                 </CardContent>
             </Card>
 
@@ -846,6 +885,10 @@ function ShiftFormContents() {
                             <span className="text-muted-foreground">Oil Sales (Cash)</span>
                             <span className="font-medium">₹{oilCashSales.toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</span>
                         </div>
+                         <div className="flex justify-between">
+                            <span className="text-muted-foreground">Testing</span>
+                            <span className="font-medium text-red-500">- ₹{totalTestingValue.toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</span>
+                        </div>
                     </div>
                     
                     <Separator className="my-2" />
@@ -935,6 +978,10 @@ export default function ShiftPage() {
                 closingReading: 0,
                 rate: n.fuelType === 'Petrol' ? rates.petrol : rates.diesel,
             })),
+            testing: {
+                petrol: 0,
+                diesel: 0,
+            },
             oilSales: [],
             deposits: [],
             card: 0,
