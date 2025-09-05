@@ -45,6 +45,7 @@ const navItems = {
 
 const reportItems = [
     { href: "/reports/daily-sales", label: "Daily Sales" },
+    { href: "/reports/shift-summary", label: "Shift Summary" },
 ]
 
 export function AppNav() {

@@ -1,5 +1,7 @@
 
 
+import { z } from "zod";
+
 export type Sale = {
   id: string;
   date: Date;
@@ -12,23 +14,81 @@ export type Sale = {
   paymentMode: 'Cash' | 'Card' | 'UPI' | 'Credit';
 };
 
-export type ShiftEntry = {
-    id: string;
-    date: Date;
-    shift: 'Morning' | 'Evening' | 'Night';
-    staffName: string;
-    machine: string;
-    nozzle: string;
-    fuelType: 'Petrol' | 'Diesel';
-    openingReading: number;
-    closingReading: number;
-    rate: number;
-    cash: number;
-    card: number;
-    upi: number;
-    credit: number;
-    expenses: number;
-};
+const nozzleReadingSchema = z.object({
+    nozzleId: z.string(),
+    fuelType: z.enum(["Petrol", "Diesel"]),
+    openingReading: z.number(),
+    closingReading: z.number(),
+    rate: z.number(),
+});
+
+const creditSaleSchema = z.object({
+    billNumber: z.string(),
+    customerName: z.string(),
+    vehicleNumber: z.string().optional(),
+    fuelType: z.enum(["Petrol", "Diesel"]),
+    quantity: z.number().optional(),
+    amount: z.number(),
+    isOilSale: z.boolean().optional(),
+});
+
+const expenseSchema = z.object({
+    description: z.string(),
+    amount: z.number(),
+});
+
+const paymentSchema = z.object({
+    description: z.string(),
+    amount: z.number(),
+});
+
+const oilSaleSchema = z.object({
+    productId: z.string(),
+    quantity: z.number(),
+    rate: z.number(),
+    amount: z.number(),
+    paymentMode: z.enum(["Cash", "Credit"]),
+    customerName: z.string().optional(),
+});
+
+const depositSchema = z.object({
+    customerName: z.string(),
+    amount: z.number(),
+});
+
+const shiftFormSchema = z.object({
+  date: z.date(),
+  shift: z.enum(["Morning", "Evening", "Night"]),
+  staffName: z.string(),
+  nozzleReadings: z.array(nozzleReadingSchema),
+  testing: z.object({
+    petrol: z.number().optional(),
+    diesel: z.number().optional(),
+  }).optional(),
+  oilSales: z.array(oilSaleSchema).optional(),
+  deposits: z.array(depositSchema).optional(),
+  card: z.number().optional(),
+  upi: z.number().optional(),
+  creditSales: z.array(creditSaleSchema).optional(),
+  expenses: z.array(expenseSchema).optional(),
+  payments: z.array(paymentSchema).optional(),
+  notes: z.object({
+    n2000: z.number().optional(),
+    n500: z.number().optional(),
+    n200: z.number().optional(),
+    n100: z.number().optional(),
+    n50: z.number().optional(),
+    n20: z.number().optional(),
+    n10: z.number().optional(),
+    coins: z.number().optional(),
+  }).optional(),
+});
+
+
+export type ShiftReport = z.infer<typeof shiftFormSchema> & {
+    totalSales: number;
+    rates: { petrol: number, diesel: number };
+}
 
 export type Stock = {
     fuelType: 'Petrol' | 'Diesel';
@@ -181,3 +241,14 @@ export const dailySalesData: DailySalesReport[] = [
     { id: 'ds3', date: new Date(2023, 4, 2), fuelType: 'Petrol', openingDipStock: 9870, receipt: 5000, meterSales: 150, testing: 5, salesByDip: 148, cumulativeSales: 268, cumulativeVariation: -5 },
     { id: 'ds4', date: new Date(2023, 4, 2), fuelType: 'Diesel', openingDipStock: 14810, receipt: 7000, meterSales: 320, testing: 5, salesByDip: 310, cumulativeSales: 485, cumulativeVariation: -10 },
 ]
+
+// Mock database for shift reports
+export let shiftReportData: ShiftReport[] = [];
+
+// Function to add a new report and save to localStorage
+export function addShiftReport(report: ShiftReport) {
+  const existingReports = JSON.parse(localStorage.getItem("fuellog_shiftReports") || "[]");
+  const newReports = [report, ...existingReports];
+  shiftReportData = newReports; // update in-memory array
+  localStorage.setItem("fuellog_shiftReports", JSON.stringify(newReports));
+}

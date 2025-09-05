@@ -39,11 +39,13 @@ import { cn } from "@/lib/utils";
 import { CalendarIcon, Fuel, IndianRupee, PlusCircle, Trash2 } from "lucide-react";
 import { format } from "date-fns";
 import { useToast } from "@/hooks/use-toast";
-import { staffData, nozzleData, customerData, oilData } from "@/lib/data";
+import { staffData, nozzleData, customerData, oilData, addShiftReport, ShiftReport } from "@/lib/data";
 import { Separator } from "@/components/ui/separator";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { useAuth } from "@/context/auth-context";
 import { useRates } from "@/context/rates-context";
+import { useRouter } from "next/navigation";
+
 
 const nozzleReadingSchema = z.object({
     nozzleId: z.string().min(1, "Nozzle is required."),
@@ -985,6 +987,7 @@ function ShiftFormContents() {
 
 export default function ShiftPage() {
     const { toast } = useToast();
+    const router = useRouter();
     const { user } = useAuth();
     const { rates } = useRates();
 
@@ -1028,11 +1031,25 @@ export default function ShiftPage() {
     });
 
     function onSubmit(values: z.infer<typeof formSchema>) {
-        console.log(values);
+        const petrolAmount = values.nozzleReadings?.filter(r => r.fuelType === 'Petrol').reduce((acc, r) => acc + (r.closingReading - r.openingReading) * r.rate, 0);
+        const dieselAmount = values.nozzleReadings?.filter(r => r.fuelType === 'Diesel').reduce((acc, r) => acc + (r.closingReading - r.openingReading) * r.rate, 0);
+        const oilCashSales = values.oilSales?.filter(s => s.paymentMode === 'Cash').reduce((acc, sale) => acc + (sale.amount || 0), 0) || 0;
+        const totalTestingValue = (values.testing?.petrol || 0) * rates.petrol + (values.testing?.diesel || 0) * rates.diesel;
+        const totalSales = petrolAmount + dieselAmount + oilCashSales - totalTestingValue;
+
+        const report: ShiftReport = {
+            ...values,
+            totalSales,
+            rates, // a snapshot of the rates at time of submission
+        }
+        
+        addShiftReport(report);
+        
         toast({
             title: "Shift Entry Submitted",
             description: "The shift details have been successfully recorded.",
-        })
+        });
+        router.push('/reports/shift-summary');
     }
 
   return (
