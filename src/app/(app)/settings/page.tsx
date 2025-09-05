@@ -19,16 +19,18 @@ import {
   TabsTrigger,
 } from "@/components/ui/tabs";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { staffData, Staff, nozzleData as initialNozzleData, Tank, initialTankData } from "@/lib/data";
+import { staffData, Staff, nozzleData as initialNozzleData, Tank } from "@/lib/data";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { MoreHorizontal, Pencil, Trash2, Upload } from "lucide-react";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import React from "react";
 import { useToast } from "@/hooks/use-toast";
-import Image from "next/image";
 import { useSettings } from "@/context/settings-context";
 import { useTanks } from "@/context/tanks-context";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger, DialogFooter, DialogClose } from "@/components/ui/dialog";
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
+
 
 type Machine = { id: string; name: string };
 type Nozzle = { id: string; machineId: string; fuelType: 'Petrol' | 'Diesel' };
@@ -61,11 +63,13 @@ export default function SettingsPage() {
     const [newMachineName, setNewMachineName] = React.useState('');
 
     // Nozzle State
-    const [nozzles, setNozzles] = React.useState<Nozzle[]>(initialNozzleData.map(n => ({ ...n, machineId: n.machine })));
+    const [nozzles, setNozzles] = React.useState<Nozzle[]>(initialNozzleData.map(n => ({ ...n, machine: n.machine })));
     const [newNozzle, setNewNozzle] = React.useState({id: '', machineId: '', fuelType: 'Petrol' as 'Petrol' | 'Diesel'});
 
     // Tank State
     const [newTank, setNewTank] = React.useState<Omit<Tank, 'id' | 'fuelType'>>({name: '', capacity: 0, diameter: 0, length: 0, initialStock: 0});
+    const [editingTank, setEditingTank] = React.useState<Tank | null>(null);
+    const [isTankDialogOpen, setIsTankDialogOpen] = React.useState(false);
 
     const handleGeneralSettingsSave = (e: React.FormEvent) => {
         e.preventDefault();
@@ -125,6 +129,35 @@ export default function SettingsPage() {
             toast({ title: "Nozzle Added", description: `Nozzle ${newNozzle.id} has been added.` });
         }
     }
+    
+    const openEditTankDialog = (tank: Tank) => {
+        setEditingTank(tank);
+        setIsTankDialogOpen(true);
+    }
+    
+    const handleTankFormSubmit = () => {
+        if (!editingTank) return;
+        if(editingTank.name && editingTank.capacity > 0 && editingTank.diameter > 0 && editingTank.length > 0) {
+            const newTanks = { ...tanks };
+            const fuelTypeKey = editingTank.fuelType.toLowerCase() as 'petrol' | 'diesel';
+
+            const tankIndex = newTanks[fuelTypeKey].findIndex(t => t.id === editingTank.id);
+
+            if (tankIndex !== -1) {
+                newTanks[fuelTypeKey][tankIndex] = editingTank;
+                setTanks(newTanks);
+                toast({ title: "Tank Updated", description: `Tank ${editingTank.name} has been updated.` });
+            }
+            setIsTankDialogOpen(false);
+            setEditingTank(null);
+        } else {
+             toast({
+                title: "Missing Information",
+                description: "Please fill out all tank details.",
+                variant: "destructive",
+            });
+        }
+    }
 
     const handleAddTank = (e: React.FormEvent) => {
         e.preventDefault();
@@ -153,6 +186,17 @@ export default function SettingsPage() {
             });
         }
     }
+
+    const handleDeleteTank = (tankToDelete: Tank) => {
+        const newTanks = { ...tanks };
+        const fuelTypeKey = tankToDelete.fuelType.toLowerCase() as 'petrol' | 'diesel';
+        newTanks[fuelTypeKey] = newTanks[fuelTypeKey].filter(t => t.id !== tankToDelete.id);
+        setTanks(newTanks);
+        toast({
+            title: "Tank Deleted",
+            description: `Tank ${tankToDelete.name} has been deleted.`,
+        });
+    };
 
 
   return (
@@ -344,10 +388,11 @@ export default function SettingsPage() {
                             <TableHead className="text-right">Diameter (mm)</TableHead>
                             <TableHead className="text-right">Length (mm)</TableHead>
                             <TableHead className="text-right">Capacity (L)</TableHead>
+                            <TableHead className="text-right">Actions</TableHead>
                         </TableRow>
                     </TableHeader>
                     <TableBody>
-                        {[...tanks.petrol, ...tanks.diesel].map((tank) => (
+                        {[...tanks.petrol, ...tanks.diesel].sort((a,b) => a.id.localeCompare(b.id)).map((tank) => (
                            <TableRow key={tank.id}>
                                <TableCell className="font-mono">{tank.id}</TableCell>
                                <TableCell>
@@ -357,6 +402,43 @@ export default function SettingsPage() {
                                <TableCell className="text-right">{tank.diameter.toLocaleString('en-IN')}</TableCell>
                                <TableCell className="text-right">{tank.length.toLocaleString('en-IN')}</TableCell>
                                <TableCell className="text-right font-semibold">{tank.capacity.toLocaleString('en-IN')}</TableCell>
+                               <TableCell className="text-right">
+                                   <DropdownMenu>
+                                       <DropdownMenuTrigger asChild>
+                                           <Button variant="ghost" size="icon">
+                                               <MoreHorizontal className="h-4 w-4" />
+                                               <span className="sr-only">Actions</span>
+                                           </Button>
+                                       </DropdownMenuTrigger>
+                                       <DropdownMenuContent align="end">
+                                           <DropdownMenuItem onClick={() => openEditTankDialog(tank)}>
+                                               <Pencil className="mr-2 h-4 w-4" />
+                                               Edit
+                                           </DropdownMenuItem>
+                                            <AlertDialog>
+                                                <AlertDialogTrigger asChild>
+                                                    <div className="relative flex cursor-default select-none items-center rounded-sm px-2 py-1.5 text-sm outline-none transition-colors focus:bg-accent focus:text-accent-foreground data-[disabled]:pointer-events-none data-[disabled]:opacity-50 text-destructive">
+                                                        <Trash2 className="mr-2 h-4 w-4" />
+                                                        Delete
+                                                    </div>
+                                                </AlertDialogTrigger>
+                                                <AlertDialogContent>
+                                                    <AlertDialogHeader>
+                                                    <AlertDialogTitle>Are you sure?</AlertDialogTitle>
+                                                    <AlertDialogDescription>
+                                                        This action cannot be undone. This will permanently delete the tank
+                                                        and may affect historical stock calculations.
+                                                    </AlertDialogDescription>
+                                                    </AlertDialogHeader>
+                                                    <AlertDialogFooter>
+                                                    <AlertDialogCancel>Cancel</AlertDialogCancel>
+                                                    <AlertDialogAction onClick={() => handleDeleteTank(tank)}>Continue</AlertDialogAction>
+                                                    </AlertDialogFooter>
+                                                </AlertDialogContent>
+                                            </AlertDialog>
+                                       </DropdownMenuContent>
+                                   </DropdownMenu>
+                               </TableCell>
                            </TableRow>
                         ))}
                     </TableBody>
@@ -458,6 +540,41 @@ export default function SettingsPage() {
           </CardContent>
         </Card>
       </TabsContent>
+      {/* Tank Edit Dialog */}
+      <Dialog open={isTankDialogOpen} onOpenChange={setIsTankDialogOpen}>
+            <DialogContent>
+            <DialogHeader>
+                <DialogTitle>Edit Tank: {editingTank?.name}</DialogTitle>
+                <DialogDescription>
+                Update the details for this fuel tank.
+                </DialogDescription>
+            </DialogHeader>
+            {editingTank && (
+                 <div className="grid gap-4 py-4">
+                    <div className="space-y-2">
+                        <Label htmlFor="edit-tank-name">Tank Name / ID</Label>
+                        <Input id="edit-tank-name" value={editingTank.name} onChange={e => setEditingTank(p => p ? {...p, name: e.target.value} : null)} />
+                    </div>
+                     <div className="space-y-2">
+                        <Label htmlFor="edit-tank-diameter">Diameter (mm)</Label>
+                        <Input id="edit-tank-diameter" type="number" value={editingTank.diameter} onChange={e => setEditingTank(p => p ? {...p, diameter: parseInt(e.target.value, 10)} : null)} />
+                    </div>
+                     <div className="space-y-2">
+                        <Label htmlFor="edit-tank-length">Length (mm)</Label>
+                        <Input id="edit-tank-length" type="number" value={editingTank.length} onChange={e => setEditingTank(p => p ? {...p, length: parseInt(e.target.value, 10)} : null)} />
+                    </div>
+                     <div className="space-y-2">
+                        <Label htmlFor="edit-tank-capacity">Capacity (L)</Label>
+                        <Input id="edit-tank-capacity" type="number" value={editingTank.capacity} onChange={e => setEditingTank(p => p ? {...p, capacity: parseInt(e.target.value, 10)} : null)} />
+                    </div>
+                 </div>
+            )}
+            <DialogFooter>
+                <Button variant="outline" onClick={() => setIsTankDialogOpen(false)}>Cancel</Button>
+                <Button onClick={handleTankFormSubmit}>Save Changes</Button>
+            </DialogFooter>
+            </DialogContent>
+      </Dialog>
     </Tabs>
   );
 }
