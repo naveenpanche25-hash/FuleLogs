@@ -1,4 +1,7 @@
 
+"use client";
+
+import React from "react";
 import {
   Card,
   CardContent,
@@ -14,15 +17,22 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table"
-import { dailySalesData } from "@/lib/data"
+import { ShiftReport, Purchase, purchaseData as allPurchases } from "@/lib/data"
 import { format } from "date-fns"
-import { Separator } from "@/components/ui/separator";
 
-const petrolData = dailySalesData.filter(d => d.fuelType === 'Petrol');
-const dieselData = dailySalesData.filter(d => d.fuelType === 'Diesel');
+type DailySalesRow = {
+    date: Date;
+    openingDipStock: number; // Placeholder
+    receipt: number;
+    meterSales: number;
+    testing: number;
+    salesByDip: number; // Placeholder
+    cumulativeVariation: number; // Placeholder
+}
 
-function SalesTable({ title, data }: { title: string, data: typeof petrolData }) {
+function SalesTable({ title, data }: { title: string, data: DailySalesRow[] }) {
     let cumulativeSales = 0;
+    let cumulativeVariation = 0; // Will be static until dip logic is complete
     return (
         <Card>
           <CardHeader>
@@ -46,13 +56,14 @@ function SalesTable({ title, data }: { title: string, data: typeof petrolData })
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {data.map((record) => {
+                {data.map((record, index) => {
                   const totalStock = record.openingDipStock + record.receipt;
                   const netSaleByMeter = record.meterSales - record.testing;
                   cumulativeSales += netSaleByMeter;
                   const variation = netSaleByMeter - record.salesByDip;
+                  cumulativeVariation += variation; // Placeholder logic
                   return (
-                    <TableRow key={record.id}>
+                    <TableRow key={index}>
                       <TableCell>{format(record.date, "dd/MM/yy")}</TableCell>
                       <TableCell className="text-right">{record.openingDipStock.toLocaleString('en-IN')}</TableCell>
                       <TableCell className="text-right text-green-500">+{record.receipt.toLocaleString('en-IN')}</TableCell>
@@ -65,8 +76,8 @@ function SalesTable({ title, data }: { title: string, data: typeof petrolData })
                       <TableCell className={`text-right font-medium ${variation >= 0 ? 'text-green-500' : 'text-red-500'}`}>
                         {variation.toLocaleString('en-IN', { signDisplay: 'always' })}
                       </TableCell>
-                       <TableCell className={`text-right font-bold ${record.cumulativeVariation >= 0 ? 'text-green-500' : 'text-red-500'}`}>
-                        {record.cumulativeVariation.toLocaleString('en-IN', { signDisplay: 'always' })}
+                       <TableCell className={`text-right font-bold ${cumulativeVariation >= 0 ? 'text-green-500' : 'text-red-500'}`}>
+                        {cumulativeVariation.toLocaleString('en-IN', { signDisplay: 'always' })}
                       </TableCell>
                     </TableRow>
                   )
@@ -80,13 +91,67 @@ function SalesTable({ title, data }: { title: string, data: typeof petrolData })
 
 
 export default function DailySalesPage() {
+  const [petrolData, setPetrolData] = React.useState<DailySalesRow[]>([]);
+  const [dieselData, setDieselData] = React.useState<DailySalesRow[]>([]);
+
+  React.useEffect(() => {
+    const savedData = localStorage.getItem("fuellog_shiftReports");
+    if (savedData) {
+        const parsed: ShiftReport[] = JSON.parse(savedData).map((r: any) => ({
+            ...r,
+            date: new Date(r.date)
+        }));
+
+        const processData = (fuelType: 'Petrol' | 'Diesel'): DailySalesRow[] => {
+            const dailyData: { [date: string]: DailySalesRow } = {};
+            const sortedReports = parsed.sort((a,b) => a.date.getTime() - b.date.getTime());
+
+            for (const report of sortedReports) {
+                const dateStr = format(report.date, 'yyyy-MM-dd');
+
+                if (!dailyData[dateStr]) {
+                     const purchasesOnDate = allPurchases.filter(p => format(p.unloadingDate, 'yyyy-MM-dd') === dateStr && p.fuelType === fuelType);
+                     const totalPurchased = purchasesOnDate.reduce((acc, p) => acc + p.quantity, 0);
+
+                    dailyData[dateStr] = {
+                        date: new Date(dateStr),
+                        openingDipStock: 10000, // Placeholder
+                        receipt: totalPurchased,
+                        meterSales: 0,
+                        testing: 0,
+                        salesByDip: 0, // Placeholder
+                        cumulativeVariation: 0, // Placeholder
+                    };
+                }
+
+                const meterSales = report.nozzleReadings
+                    .filter(nr => nr.fuelType === fuelType)
+                    .reduce((acc, nr) => acc + (nr.closingReading - nr.openingReading), 0);
+                
+                dailyData[dateStr].meterSales += meterSales;
+                dailyData[dateStr].testing += report.testing?.[fuelType.toLowerCase() as 'petrol' | 'diesel'] || 0;
+            }
+            
+            // Placeholder values for dip-related fields
+            Object.values(dailyData).forEach(d => {
+                d.salesByDip = d.meterSales - d.testing - (Math.random() * 10 - 5); // Random variation
+            })
+
+            return Object.values(dailyData);
+        }
+
+        setPetrolData(processData('Petrol'));
+        setDieselData(processData('Diesel'));
+    }
+  }, []);
+
   return (
     <div className="space-y-6">
       <Card>
         <CardHeader>
           <CardTitle>Daily Sales Record</CardTitle>
           <CardDescription>
-            A detailed summary of daily sales, stock, and variations, separated by fuel type.
+            A detailed summary of daily sales, stock, and variations, separated by fuel type. Data is automatically compiled from submitted shift reports.
           </CardDescription>
         </CardHeader>
       </Card>

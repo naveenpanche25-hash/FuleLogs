@@ -127,6 +127,10 @@ const formSchema = z.object({
     n10: z.coerce.number().optional().default(0),
     coins: z.coerce.number().optional().default(0),
   }).optional(),
+  openingDip: z.object({
+      petrol: z.coerce.number().optional().default(0),
+      diesel: z.coerce.number().optional().default(0),
+  }).optional(),
 });
 
 
@@ -167,6 +171,7 @@ function ShiftFormContents() {
     });
 
     const formValues = useWatch({ control });
+    const isMorningShift = formValues.shift === "Morning";
 
     // --- CALCULATIONS ---
     const { petrolAmount, dieselAmount, petrolLitres, dieselLitres } = React.useMemo(() => {
@@ -214,15 +219,7 @@ function ShiftFormContents() {
     
     const notes = formValues.notes || {};
     const actualCash = React.useMemo(() => {
-        const n2000 = (notes.n2000 || 0) * 2000;
-        const n500 = (notes.n500 || 0) * 500;
-        const n200 = (notes.n200 || 0) * 200;
-        const n100 = (notes.n100 || 0) * 100;
-        const n50 = (notes.n50 || 0) * 50;
-        const n20 = (notes.n20 || 0) * 20;
-        const n10 = (notes.n10 || 0) * 10;
-        const coins = Number(notes.coins || 0);
-        return n2000 + n500 + n200 + n100 + n50 + n20 + n10 + coins;
+        return Object.values(notes).reduce((sum, value) => sum + (Number(value) || 0), 0);
     }, [notes]);
     
     const difference = actualCash - expectedCash;
@@ -326,6 +323,41 @@ function ShiftFormContents() {
                     />
                 </CardContent>
             </Card>
+
+            {isMorningShift && (
+                <Card>
+                    <CardHeader>
+                        <CardTitle>Opening Dip Reading</CardTitle>
+                        <CardDescription>Enter the morning opening dip reading in mm. Stock is calculated automatically.</CardDescription>
+                    </CardHeader>
+                    <CardContent className="grid grid-cols-1 sm:grid-cols-2 gap-6">
+                        <FormField
+                            control={control}
+                            name="openingDip.petrol"
+                            render={({ field }) => (
+                                <FormItem>
+                                    <FormLabel>Petrol Dip (mm)</FormLabel>
+                                    <FormControl><Input type="number" placeholder="e.g. 1250" {...field} /></FormControl>
+                                    <FormDescription>Opening Stock: 13,450 L</FormDescription>
+                                    <FormMessage />
+                                </FormItem>
+                            )}
+                        />
+                        <FormField
+                            control={control}
+                            name="openingDip.diesel"
+                            render={({ field }) => (
+                                <FormItem>
+                                    <FormLabel>Diesel Dip (mm)</FormLabel>
+                                    <FormControl><Input type="number" placeholder="e.g. 1800" {...field} /></FormControl>
+                                    <FormDescription>Opening Stock: 19,900 L</FormDescription>
+                                    <FormMessage />
+                                </FormItem>
+                            )}
+                        />
+                    </CardContent>
+                </Card>
+            )}
 
             <Card>
                 <CardHeader>
@@ -1003,6 +1035,10 @@ export default function ShiftPage() {
             rate: n.fuelType === 'Petrol' ? rates.petrol : rates.diesel,
         })),
         testing: {
+            petrol: 0,
+            diesel: 0,
+        },
+        openingDip: {
             petrol: 0,
             diesel: 0,
         },

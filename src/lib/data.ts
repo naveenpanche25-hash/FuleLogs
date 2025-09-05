@@ -82,6 +82,10 @@ const shiftFormSchema = z.object({
     n10: z.number().optional(),
     coins: z.number().optional(),
   }).optional(),
+  openingDip: z.object({
+      petrol: z.number().optional(),
+      diesel: z.number().optional(),
+  }).optional(),
 });
 
 
@@ -138,19 +142,6 @@ export type Staff = {
     shifts: {
         [key: string]: 'Morning' | 'Evening' | 'Night' | 'Off';
     }
-}
-
-export type DailySalesReport = {
-    id: string;
-    date: Date;
-    fuelType: 'Petrol' | 'Diesel';
-    openingDipStock: number;
-    receipt: number;
-    meterSales: number;
-    testing: number;
-    salesByDip: number;
-    cumulativeSales: number;
-    cumulativeVariation: number;
 }
 
 export type OilStock = {
@@ -253,13 +244,6 @@ export const nozzleData = [
     {id: 'N2', machine: 'M1', fuelType: 'Petrol'},
     {id: 'N3', machine: 'M2', fuelType: 'Diesel'},
     {id: 'N4', machine: 'M2', fuelType: 'Diesel'},
-]
-
-export const dailySalesData: DailySalesReport[] = [
-    { id: 'ds1', date: new Date(2023, 4, 1), fuelType: 'Petrol', openingDipStock: 10000, receipt: 0, meterSales: 125, testing: 5, salesByDip: 122, cumulativeSales: 120, cumulativeVariation: -10 },
-    { id: 'ds2', date: new Date(2023, 4, 1), fuelType: 'Diesel', openingDipStock: 15000, receipt: 0, meterSales: 180, testing: 5, salesByDip: 178, cumulativeSales: 175, cumulativeVariation: -15 },
-    { id: 'ds3', date: new Date(2023, 4, 2), fuelType: 'Petrol', openingDipStock: 9870, receipt: 5000, meterSales: 150, testing: 5, salesByDip: 148, cumulativeSales: 268, cumulativeVariation: -5 },
-    { id: 'ds4', date: new Date(2023, 4, 2), fuelType: 'Diesel', openingDipStock: 14810, receipt: 7000, meterSales: 320, testing: 5, salesByDip: 310, cumulativeSales: 485, cumulativeVariation: -10 },
 ]
 
 // Mock database for shift reports
