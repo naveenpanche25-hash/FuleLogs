@@ -209,7 +209,7 @@ function ShiftFormContents() {
         const n50 = (notes.n50 || 0) * 50;
         const n20 = (notes.n20 || 0) * 20;
         const n10 = (notes.n10 || 0) * 10;
-        const coins = notes.coins || 0;
+        const coins = Number(notes.coins || 0);
         return n2000 + n500 + n200 + n100 + n50 + n20 + n10 + coins;
     }, [notes]);
     
