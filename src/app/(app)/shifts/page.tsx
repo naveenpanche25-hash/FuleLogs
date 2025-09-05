@@ -167,19 +167,21 @@ function ShiftFormContents() {
     const formValues = useWatch({ control });
 
     // --- CALCULATIONS ---
-    const { petrolAmount, dieselAmount } = React.useMemo(() => {
+    const { petrolAmount, dieselAmount, petrolLitres, dieselLitres } = React.useMemo(() => {
         return formValues.nozzleReadings?.reduce((acc, reading) => {
             const sold = (reading.closingReading || 0) - (reading.openingReading || 0);
             if (sold > 0) {
                 const amount = sold * (reading.rate || 0);
                 if (reading.fuelType === 'Petrol') {
                     acc.petrolAmount += amount;
+                    acc.petrolLitres += sold;
                 } else if (reading.fuelType === 'Diesel') {
                     acc.dieselAmount += amount;
+                    acc.dieselLitres += sold;
                 }
             }
             return acc;
-        }, { petrolAmount: 0, dieselAmount: 0 }) || { petrolAmount: 0, dieselAmount: 0 };
+        }, { petrolAmount: 0, dieselAmount: 0, petrolLitres: 0, dieselLitres: 0 }) || { petrolAmount: 0, dieselAmount: 0, petrolLitres: 0, dieselLitres: 0 };
     }, [formValues.nozzleReadings]);
 
     const petrolTestingValue = (formValues.testing?.petrol || 0) * rates.petrol;
@@ -331,8 +333,11 @@ function ShiftFormContents() {
                 <CardContent>
                     <div className="space-y-4">
                         {nozzleFields.map((field, index) => {
+                            const opening = formValues.nozzleReadings?.[index]?.openingReading || 0;
+                            const closing = formValues.nozzleReadings?.[index]?.closingReading || 0;
+                            const litresSold = closing > opening ? closing - opening : 0;
                             return (
-                                <div key={field.id} className="grid grid-cols-1 sm:grid-cols-4 gap-4 p-4 border rounded-lg relative">
+                                <div key={field.id} className="grid grid-cols-1 sm:grid-cols-5 gap-4 p-4 border rounded-lg relative items-end">
                                     <div className="sm:col-span-1">
                                         <Label>Nozzle</Label>
                                         <Input value={`${field.nozzleId} (${field.fuelType})`} disabled className="mt-2" />
@@ -348,7 +353,7 @@ function ShiftFormContents() {
                                             </FormItem>
                                         )}
                                     />
-                                <FormField
+                                    <FormField
                                         control={control}
                                         name={`nozzleReadings.${index}.closingReading`}
                                         render={({ field }) => (
@@ -359,6 +364,10 @@ function ShiftFormContents() {
                                             </FormItem>
                                         )}
                                     />
+                                     <div className="space-y-2">
+                                        <Label>Litres Sold</Label>
+                                        <Input type="text" value={litresSold.toFixed(2)} disabled />
+                                    </div>
                                     <FormField
                                         control={control}
                                         name={`nozzleReadings.${index}.rate`}
@@ -868,6 +877,23 @@ function ShiftFormContents() {
                     <CardDescription>A real-time summary of this shift's performance.</CardDescription>
                 </CardHeader>
                 <CardContent className="space-y-2 text-sm">
+                    <div className="flex justify-between font-semibold">
+                        <span>Total Litres Sold</span>
+                        <span></span>
+                    </div>
+                    <div className="pl-4 border-l-2 border-dashed">
+                        <div className="flex justify-between">
+                            <span className="text-muted-foreground">Petrol</span>
+                            <span className="font-medium">{petrolLitres.toFixed(2)} L</span>
+                        </div>
+                        <div className="flex justify-between">
+                            <span className="text-muted-foreground">Diesel</span>
+                            <span className="font-medium">{dieselLitres.toFixed(2)} L</span>
+                        </div>
+                    </div>
+
+                    <Separator className="my-2" />
+
                     <div className="flex justify-between font-semibold text-base">
                         <span>Total Sales</span>
                         <span>₹{totalSales.toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</span>
@@ -1018,5 +1044,7 @@ export default function ShiftPage() {
     </Form>
   )
 }
+
+    
 
     
