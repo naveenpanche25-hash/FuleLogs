@@ -1,5 +1,4 @@
 
-
 "use client";
 
 import React from "react";
@@ -358,30 +357,40 @@ function ShiftFormContents() {
                             <CardDescription>Enter the morning opening dip reading in mm. Stock is calculated automatically.</CardDescription>
                         </CardHeader>
                         <CardContent className="grid grid-cols-1 sm:grid-cols-2 gap-6">
-                            <FormField
-                                control={control}
-                                name="openingDip.petrol"
-                                render={({ field }) => (
-                                    <FormItem>
-                                        <FormLabel>Petrol Dip (mm)</FormLabel>
-                                        <FormControl><Input type="number" placeholder="e.g. 1250" {...field} /></FormControl>
-                                        <FormDescription>Est. Opening Stock: {petrolOpeningStock.toLocaleString('en-IN', { maximumFractionDigits: 2 })} L</FormDescription>
-                                        <FormMessage />
-                                    </FormItem>
-                                )}
-                            />
-                            <FormField
-                                control={control}
-                                name="openingDip.diesel"
-                                render={({ field }) => (
-                                    <FormItem>
-                                        <FormLabel>Diesel Dip (mm)</FormLabel>
-                                        <FormControl><Input type="number" placeholder="e.g. 1800" {...field} /></FormControl>
-                                        <FormDescription>Est. Opening Stock: {dieselOpeningStock.toLocaleString('en-IN', { maximumFractionDigits: 2 })} L</FormDescription>
-                                        <FormMessage />
-                                    </FormItem>
-                                )}
-                            />
+                             <div className="space-y-4">
+                                <FormField
+                                    control={control}
+                                    name="openingDip.petrol"
+                                    render={({ field }) => (
+                                        <FormItem>
+                                            <FormLabel>Petrol Dip (mm)</FormLabel>
+                                            <FormControl><Input type="number" placeholder="e.g. 1250" {...field} /></FormControl>
+                                            <FormMessage />
+                                        </FormItem>
+                                    )}
+                                />
+                                <FormItem>
+                                    <FormLabel>Opening Stock (L)</FormLabel>
+                                    <FormControl><Input type="number" value={petrolOpeningStock.toFixed(2)} disabled /></FormControl>
+                                </FormItem>
+                            </div>
+                            <div className="space-y-4">
+                                <FormField
+                                    control={control}
+                                    name="openingDip.diesel"
+                                    render={({ field }) => (
+                                        <FormItem>
+                                            <FormLabel>Diesel Dip (mm)</FormLabel>
+                                            <FormControl><Input type="number" placeholder="e.g. 1800" {...field} /></FormControl>
+                                            <FormMessage />
+                                        </FormItem>
+                                    )}
+                                />
+                                <FormItem>
+                                    <FormLabel>Opening Stock (L)</FormLabel>
+                                    <FormControl><Input type="number" value={dieselOpeningStock.toFixed(2)} disabled /></FormControl>
+                                </FormItem>
+                            </div>
                         </CardContent>
                     </Card>
                 )}
@@ -1132,3 +1141,5 @@ export default function ShiftPage() {
     </Form>
   )
 }
+
+    
