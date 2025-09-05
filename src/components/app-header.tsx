@@ -1,4 +1,5 @@
 
+
 "use client";
 
 import { usePathname } from "next/navigation";
@@ -28,6 +29,7 @@ const pageTitles: { [key: string]: string } = {
   "/customers": "Customers",
   "/settings": "Settings",
   "/reports/daily-sales": "Daily Sales Report",
+  "/oils": "Oils & Lubricants",
 };
 
 export function AppHeader() {

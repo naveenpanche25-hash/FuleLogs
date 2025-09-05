@@ -93,6 +93,40 @@ export type DailySalesReport = {
     cumulativeVariation: number;
 }
 
+export type OilStock = {
+  id: string;
+  name: string;
+  brand: string;
+  packSize: string;
+  openingStock: number;
+  received: number;
+  sold: number;
+  purchaseRate: number;
+  mrp: number;
+  getClosingStock: () => number;
+  getProfitMargin: () => number;
+};
+
+
+const oilDataMethods = {
+    getClosingStock: function(this: Omit<OilStock, 'getClosingStock' | 'getProfitMargin'>) {
+        return this.openingStock + this.received - this.sold;
+    },
+    getProfitMargin: function(this: Omit<OilStock, 'getClosingStock' | 'getProfitMargin'>) {
+        return this.mrp - this.purchaseRate;
+    }
+}
+
+
+export const oilData: OilStock[] = [
+    { id: 'oil1', name: 'Servo 4T', brand: 'Servo', packSize: '1L', openingStock: 50, received: 20, sold: 15, purchaseRate: 350, mrp: 420, ...oilDataMethods },
+    { id: 'oil2', name: 'Castrol Active', brand: 'Castrol', packSize: '1L', openingStock: 40, received: 25, sold: 20, purchaseRate: 380, mrp: 450, ...oilDataMethods },
+    { id: 'oil3', name: 'Mobil Super Moto', brand: 'Mobil', packSize: '900ml', openingStock: 60, received: 15, sold: 25, purchaseRate: 320, mrp: 390, ...oilDataMethods },
+    { id: 'oil4', name: 'Shell Advance', brand: 'Shell', packSize: '1.2L', openingStock: 30, received: 30, sold: 10, purchaseRate: 400, mrp: 480, ...oilDataMethods },
+    { id: 'oil5', name: 'Motul 7100', brand: 'Motul', packSize: '1L', openingStock: 25, received: 10, sold: 5, purchaseRate: 750, mrp: 850, ...oilDataMethods },
+];
+
+
 export const salesData: Sale[] = [
   { id: '1', date: new Date(2023, 4, 1, 8, 0), shift: 'Morning', staffName: 'John Doe', fuelType: 'Petrol', litres: 50, rate: 102.5, amount: 5125, paymentMode: 'Cash' },
   { id: '2', date: new Date(2023, 4, 1, 10, 30), shift: 'Morning', staffName: 'John Doe', fuelType: 'Diesel', litres: 100, rate: 95.0, amount: 9500, paymentMode: 'Card' },

@@ -1,9 +1,10 @@
 
+
 "use client";
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { CreditCard, Droplets, Fuel, LayoutDashboard, Truck, Users, Settings, ClipboardList, FileText, LogOut, UserSquare, IndianRupee } from "lucide-react";
+import { CreditCard, Droplets, Fuel, LayoutDashboard, Truck, Users, Settings, ClipboardList, FileText, LogOut, UserSquare, IndianRupee, Shell } from "lucide-react";
 import {
   SidebarHeader,
   SidebarMenu,
@@ -30,6 +31,7 @@ const navItems = {
     { href: "/sales", icon: Fuel, label: "Daily Sales" },
     { href: "/shifts", icon: ClipboardList, label: "Shift Entry" },
     { href: "/stock", icon: Droplets, label: "Tank Stock" },
+    { href: "/oils", icon: Shell, label: "Oils & Lubricants" },
     { href: "/purchases", icon: Truck, label: "Purchases" },
     { href: "/credit", icon: CreditCard, label: "Credit Ledger" },
     { href: "/staff", icon: Users, label: "Staff Shifts" },
