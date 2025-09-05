@@ -38,7 +38,7 @@ import { cn } from "@/lib/utils";
 import { CalendarIcon, Fuel, IndianRupee, PlusCircle, Trash2 } from "lucide-react";
 import { format } from "date-fns";
 import { useToast } from "@/hooks/use-toast";
-import { staffData, nozzleData, customerData } from "@/lib/data";
+import { staffData, nozzleData, customerData, oilData } from "@/lib/data";
 import { Separator } from "@/components/ui/separator";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { useAuth } from "@/context/auth-context";
@@ -61,6 +61,7 @@ const creditSaleSchema = z.object({
     vehicleNumber: z.string().optional(),
     quantity: z.coerce.number().optional(),
     amount: z.coerce.number().min(1, "Amount must be > 0."),
+    isOilSale: z.boolean().optional().default(false),
 });
 
 const expenseSchema = z.object({
@@ -73,11 +74,30 @@ const paymentSchema = z.object({
     amount: z.coerce.number().min(1, "Amount must be > 0."),
 });
 
+const oilSaleSchema = z.object({
+    productId: z.string().min(1, "Product is required."),
+    quantity: z.coerce.number().min(1, "Qty must be > 0"),
+    rate: z.coerce.number(),
+    amount: z.coerce.number(),
+    paymentMode: z.enum(["Cash", "Credit"]),
+    customerName: z.string().optional(),
+}).refine(data => {
+    if (data.paymentMode === 'Credit') {
+        return !!data.customerName;
+    }
+    return true;
+}, {
+    message: "Customer is required for credit sales.",
+    path: ["customerName"],
+});
+
+
 const formSchema = z.object({
   date: z.date({ required_error: "A date is required." }),
   shift: z.enum(["Morning", "Evening", "Night"]),
   staffName: z.string().min(1, { message: "Staff name is required." }),
   nozzleReadings: z.array(nozzleReadingSchema).min(1, "At least one nozzle reading is required."),
+  oilSales: z.array(oilSaleSchema).optional(),
   cashDeposit: z.coerce.number().optional().default(0),
   card: z.coerce.number().optional().default(0),
   upi: z.coerce.number().optional().default(0),
@@ -98,7 +118,7 @@ const formSchema = z.object({
 
 
 function ShiftFormContents() {
-    const { control, setValue, trigger } = useFormContext<z.infer<typeof formSchema>>();
+    const { control, setValue, trigger, getValues } = useFormContext<z.infer<typeof formSchema>>();
     const { user } = useAuth();
     const { rates } = useRates();
     const isAdmin = user?.role === 'Admin';
@@ -122,6 +142,11 @@ function ShiftFormContents() {
         control,
         name: "creditSales",
     });
+    
+    const { fields: oilFields, append: appendOil, remove: removeOil } = useFieldArray({
+        control,
+        name: "oilSales",
+    });
 
     const formValues = useWatch({ control });
 
@@ -140,14 +165,18 @@ function ShiftFormContents() {
             return acc;
         }, { petrolAmount: 0, dieselAmount: 0 }) || { petrolAmount: 0, dieselAmount: 0 };
     }, [formValues.nozzleReadings]);
-    
-    const totalSales = petrolAmount + dieselAmount;
+
+    const oilCashSales = React.useMemo(() => formValues.oilSales?.filter(s => s.paymentMode === 'Cash').reduce((acc, sale) => acc + (sale.amount || 0), 0) || 0, [formValues.oilSales]);
+    const oilCreditSales = React.useMemo(() => formValues.oilSales?.filter(s => s.paymentMode === 'Credit').reduce((acc, sale) => acc + (sale.amount || 0), 0) || 0, [formValues.oilSales]);
+
+    const totalSales = petrolAmount + dieselAmount + oilCashSales;
     const cashDeposit = formValues.cashDeposit || 0;
     const grossReceivable = totalSales + cashDeposit;
 
     const cardAmount = formValues.card || 0;
     const upiAmount = formValues.upi || 0;
-    const totalCredit = React.useMemo(() => formValues.creditSales?.reduce((acc, sale) => acc + (sale.amount || 0), 0) || 0, [formValues.creditSales]);
+    const fuelCreditSales = React.useMemo(() => formValues.creditSales?.reduce((acc, sale) => acc + (sale.amount || 0), 0) || 0, [formValues.creditSales]);
+    const totalCredit = fuelCreditSales + oilCreditSales;
     const totalExpenses = React.useMemo(() => formValues.expenses?.reduce((acc, expense) => acc + (expense.amount || 0), 0) || 0, [formValues.expenses]);
     const totalPayments = React.useMemo(() => formValues.payments?.reduce((acc, payment) => acc + (payment.amount || 0), 0) || 0, [formValues.payments]);
     
@@ -312,6 +341,124 @@ function ShiftFormContents() {
                 </CardContent>
             </Card>
 
+            <Card>
+                <CardHeader>
+                    <CardTitle>Oil & Lubricant Sales</CardTitle>
+                    <CardDescription>Log any oil products sold during the shift.</CardDescription>
+                </CardHeader>
+                <CardContent>
+                     <div className="space-y-4">
+                        {oilFields.map((field, index) => {
+                            const selectedProduct = oilData.find(p => p.id === getValues(`oilSales.${index}.productId`));
+                            return (
+                                <div key={field.id} className="grid grid-cols-1 sm:grid-cols-6 gap-4 p-4 border rounded-lg">
+                                    <FormField
+                                        control={control}
+                                        name={`oilSales.${index}.productId`}
+                                        render={({ field }) => (
+                                            <FormItem className="sm:col-span-2">
+                                                <FormLabel>Product</FormLabel>
+                                                <Select onValueChange={(value) => {
+                                                    const product = oilData.find(p => p.id === value);
+                                                    if (product) {
+                                                        setValue(`oilSales.${index}.rate`, product.mrp);
+                                                        const qty = getValues(`oilSales.${index}.quantity`) || 0;
+                                                        setValue(`oilSales.${index}.amount`, qty * product.mrp);
+                                                    }
+                                                    field.onChange(value);
+                                                }} defaultValue={field.value}>
+                                                    <FormControl><SelectTrigger><SelectValue placeholder="Select" /></SelectTrigger></FormControl>
+                                                    <SelectContent>
+                                                        {oilData.map(p => (
+                                                            <SelectItem key={p.id} value={p.id}>{p.brand} - {p.name}</SelectItem>
+                                                        ))}
+                                                    </SelectContent>
+                                                </Select>
+                                                <FormMessage />
+                                            </FormItem>
+                                        )}
+                                    />
+                                    <FormField
+                                        control={control}
+                                        name={`oilSales.${index}.quantity`}
+                                        render={({ field }) => (
+                                            <FormItem>
+                                                <FormLabel>Qty</FormLabel>
+                                                <FormControl><Input type="number" {...field} onChange={(e) => {
+                                                    const qty = parseInt(e.target.value, 10);
+                                                    const rate = getValues(`oilSales.${index}.rate`) || 0;
+                                                    setValue(`oilSales.${index}.amount`, qty * rate);
+                                                    field.onChange(e);
+                                                }} /></FormControl>
+                                                <FormMessage />
+                                            </FormItem>
+                                        )}
+                                    />
+                                    <FormField
+                                        control={control}
+                                        name={`oilSales.${index}.paymentMode`}
+                                        render={({ field }) => (
+                                            <FormItem>
+                                                <FormLabel>Payment</FormLabel>
+                                                <Select onValueChange={field.onChange} defaultValue={field.value}>
+                                                    <FormControl><SelectTrigger><SelectValue placeholder="Mode" /></SelectTrigger></FormControl>
+                                                    <SelectContent>
+                                                        <SelectItem value="Cash">Cash</SelectItem>
+                                                        <SelectItem value="Credit">Credit</SelectItem>
+                                                    </SelectContent>
+                                                </Select>
+                                                <FormMessage />
+                                            </FormItem>
+                                        )}
+                                    />
+                                    <FormField
+                                        control={control}
+                                        name={`oilSales.${index}.customerName`}
+                                        render={({ field }) => (
+                                            <FormItem className={getValues(`oilSales.${index}.paymentMode`) !== 'Credit' ? 'hidden' : ''}>
+                                                <FormLabel>Customer</FormLabel>
+                                                 <Select onValueChange={field.onChange} defaultValue={field.value}>
+                                                    <FormControl><SelectTrigger><SelectValue placeholder="Select" /></SelectTrigger></FormControl>
+                                                    <SelectContent>
+                                                        {customerData.map(c => <SelectItem key={c.id} value={c.name}>{c.name}</SelectItem>)}
+                                                    </SelectContent>
+                                                </Select>
+                                                <FormMessage />
+                                            </FormItem>
+                                        )}
+                                    />
+                                    <div className="flex items-end gap-2">
+                                        <FormField
+                                            control={control}
+                                            name={`oilSales.${index}.amount`}
+                                            render={({ field }) => (
+                                                <FormItem className="flex-1">
+                                                    <FormLabel>Amount</FormLabel>
+                                                    <FormControl><Input type="number" {...field} disabled /></FormControl>
+                                                    <FormMessage />
+                                                </FormItem>
+                                            )}
+                                        />
+                                        <Button type="button" variant="destructive" size="icon" onClick={() => removeOil(index)}>
+                                            <Trash2 className="h-4 w-4" />
+                                        </Button>
+                                    </div>
+                                </div>
+                            )
+                        })}
+                    </div>
+                     <Button 
+                        type="button" 
+                        variant="outline" 
+                        size="sm" 
+                        className="mt-4"
+                        onClick={() => appendOil({ productId: '', quantity: 1, rate: 0, amount: 0, paymentMode: 'Cash' })}
+                    >
+                        <PlusCircle className="mr-2 h-4 w-4" /> Add Oil Sale
+                    </Button>
+                </CardContent>
+            </Card>
+
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <Card>
                     <CardHeader>
@@ -386,8 +533,8 @@ function ShiftFormContents() {
             
              <Card>
                 <CardHeader>
-                    <CardTitle>Credit Sales</CardTitle>
-                    <CardDescription>Log any sales made on credit during your shift.</CardDescription>
+                    <CardTitle>Fuel Credit Sales</CardTitle>
+                    <CardDescription>Log any fuel sales made on credit during your shift.</CardDescription>
                 </CardHeader>
                 <CardContent>
                     <div className="space-y-4">
@@ -596,6 +743,10 @@ function ShiftFormContents() {
                         <span className="text-muted-foreground">Diesel Sales</span>
                          <span className="font-medium">₹{dieselAmount.toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</span>
                     </div>
+                     <div className="flex justify-between">
+                        <span className="text-muted-foreground">Oil Sales (Cash)</span>
+                         <span className="font-medium">₹{oilCashSales.toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</span>
+                    </div>
                     
                     <Separator className="my-2" />
 
@@ -688,6 +839,7 @@ export default function ShiftPage() {
                 closingReading: 0,
                 rate: n.fuelType === 'Petrol' ? rates.petrol : rates.diesel,
             })),
+            oilSales: [],
             cashDeposit: 0,
             card: 0,
             upi: 0,
