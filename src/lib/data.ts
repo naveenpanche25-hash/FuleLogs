@@ -203,10 +203,30 @@ export const stockData: Stock[] = [
     { fuelType: 'Diesel', opening: 15000, sold: 2100, purchased: 7000, closing: 19900 },
 ];
 
-export const purchaseData: Purchase[] = [
+export const initialPurchaseData: Purchase[] = [
     { id: 'p1', invoice: 'INV-001', tankerNumber: 'MH04AB1234', transporter: 'Sharma Transports', loadingDate: new Date(2023, 3, 27), unloadingDate: new Date(2023, 3, 28), supplier: 'HPCL', fuelType: 'Petrol', quantity: 5000, amount: 480000 },
     { id: 'p2', invoice: 'INV-002', tankerNumber: 'GJ01CD5678', transporter: 'Verma Logistics', loadingDate: new Date(2023, 3, 28), unloadingDate: new Date(2023, 3, 29), supplier: 'IOCL', fuelType: 'Diesel', quantity: 7000, amount: 630000 },
-]
+];
+
+export let purchaseData: Purchase[] = [...initialPurchaseData];
+
+// Function to add a new purchase and save to localStorage
+export function addPurchase(purchase: Purchase) {
+  const existingPurchases = JSON.parse(localStorage.getItem("fuellog_purchases") || "[]").map((p: any) => ({...p, loadingDate: new Date(p.loadingDate), unloadingDate: new Date(p.unloadingDate)}));
+  const newPurchases = [purchase, ...existingPurchases];
+  purchaseData = newPurchases; // update in-memory array
+  localStorage.setItem("fuellog_purchases", JSON.stringify(newPurchases));
+}
+
+if (typeof window !== 'undefined') {
+    const savedPurchases = localStorage.getItem("fuellog_purchases");
+    if (savedPurchases) {
+        purchaseData = JSON.parse(savedPurchases).map((p: any) => ({ ...p, loadingDate: new Date(p.loadingDate), unloadingDate: new Date(p.unloadingDate)}));
+    } else {
+        localStorage.setItem("fuellog_purchases", JSON.stringify(initialPurchaseData));
+    }
+}
+
 
 export const customerData: Customer[] = [
     { id: 'cust1', name: 'Local Transport Co.', phone: '919876543210', email: 'contact@ltc.com', address: '123 Transport Lane, Mumbai' },
