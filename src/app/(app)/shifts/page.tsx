@@ -534,7 +534,7 @@ function ShiftFormContents() {
                 </CardContent>
             </Card>
             
-            <Card>
+             <Card>
                 <CardHeader>
                     <CardTitle>Deposits</CardTitle>
                     <CardDescription>Log any cash deposits made by customers during the shift.</CardDescription>
@@ -977,9 +977,6 @@ function ShiftFormContents() {
                     </div>
 
                 </CardContent>
-                <CardFooter>
-                     <Button type="submit" className="w-full">Submit Shift Entry</Button>
-                </CardFooter>
             </Card>
           </div>
         </div>
@@ -991,41 +988,43 @@ export default function ShiftPage() {
     const { user } = useAuth();
     const { rates } = useRates();
 
+    const initialValues = React.useMemo(() => ({
+        shift: "Morning" as const,
+        staffName: user?.role === 'Admin' ? staffData[0].name : user?.name || '',
+        date: new Date(),
+        nozzleReadings: nozzleData.map(n => ({
+            nozzleId: n.id,
+            fuelType: n.fuelType,
+            openingReading: 12345.67, // Example opening reading
+            closingReading: 0,
+            rate: n.fuelType === 'Petrol' ? rates.petrol : rates.diesel,
+        })),
+        testing: {
+            petrol: 0,
+            diesel: 0,
+        },
+        oilSales: [],
+        deposits: [],
+        card: 0,
+        upi: 0,
+        creditSales: [],
+        expenses: [],
+        payments: [],
+        notes: {
+            n2000: 0,
+            n500: 0,
+            n200: 0,
+            n100: 0,
+            n50: 0,
+            n20: 0,
+            n10: 0,
+            coins: 0,
+        }
+    }), [user, rates]);
+
     const form = useForm<z.infer<typeof formSchema>>({
         resolver: zodResolver(formSchema),
-        defaultValues: {
-            shift: "Morning",
-            staffName: user?.role === 'Admin' ? staffData[0].name : user?.name,
-            date: new Date(),
-            nozzleReadings: nozzleData.map(n => ({
-                nozzleId: n.id,
-                fuelType: n.fuelType,
-                openingReading: 12345.67, // Example opening reading
-                closingReading: 0,
-                rate: n.fuelType === 'Petrol' ? rates.petrol : rates.diesel,
-            })),
-            testing: {
-                petrol: 0,
-                diesel: 0,
-            },
-            oilSales: [],
-            deposits: [],
-            card: 0,
-            upi: 0,
-            creditSales: [],
-            expenses: [],
-            payments: [],
-            notes: {
-                n2000: 0,
-                n500: 0,
-                n200: 0,
-                n100: 0,
-                n50: 0,
-                n20: 0,
-                n10: 0,
-                coins: 0,
-            }
-        },
+        defaultValues: initialValues,
     });
 
     function onSubmit(values: z.infer<typeof formSchema>) {
@@ -1038,13 +1037,17 @@ export default function ShiftPage() {
 
   return (
      <Form {...form}>
-      <form onSubmit={form.handleSubmit(onSubmit)}>
+      <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
         <ShiftFormContents />
+        <div className="flex justify-end gap-4 p-4 lg:p-0">
+            <Button type="button" variant="outline" onClick={() => form.reset(initialValues)}>
+                Reset Form
+            </Button>
+            <Button type="submit">
+                Submit Shift Entry
+            </Button>
+        </div>
       </form>
     </Form>
   )
 }
-
-    
-
-    
