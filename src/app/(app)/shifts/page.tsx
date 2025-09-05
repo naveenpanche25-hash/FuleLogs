@@ -814,34 +814,36 @@ function ShiftFormContents() {
                     <CardDescription>A real-time summary of this shift's performance.</CardDescription>
                 </CardHeader>
                 <CardContent className="space-y-2 text-sm">
-                    <div className="flex justify-between">
-                        <span className="text-muted-foreground">Petrol Sales</span>
-                        <span className="font-medium">₹{petrolAmount.toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</span>
+                    <div className="flex justify-between font-semibold text-base">
+                        <span>Total Sales</span>
+                        <span>₹{totalSales.toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</span>
                     </div>
-                    <div className="flex justify-between">
-                        <span className="text-muted-foreground">Diesel Sales</span>
-                         <span className="font-medium">₹{dieselAmount.toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</span>
-                    </div>
-                     <div className="flex justify-between">
-                        <span className="text-muted-foreground">Oil Sales (Cash)</span>
-                         <span className="font-medium">₹{oilCashSales.toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</span>
+                    <div className="pl-4 border-l-2 border-dashed">
+                        <div className="flex justify-between">
+                            <span className="text-muted-foreground">Petrol Sales</span>
+                            <span className="font-medium">₹{petrolAmount.toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</span>
+                        </div>
+                        <div className="flex justify-between">
+                            <span className="text-muted-foreground">Diesel Sales</span>
+                            <span className="font-medium">₹{dieselAmount.toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</span>
+                        </div>
+                        <div className="flex justify-between">
+                            <span className="text-muted-foreground">Oil Sales (Cash)</span>
+                            <span className="font-medium">₹{oilCashSales.toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</span>
+                        </div>
                     </div>
                     
                     <Separator className="my-2" />
 
-                    <div className="flex justify-between font-semibold">
-                        <span >Total Sales</span>
-                        <span>₹{totalSales.toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</span>
-                    </div>
-                     <div className="flex justify-between">
+                    <div className="flex justify-between">
                         <span className="text-muted-foreground">Cash Deposit</span>
-                        <span className="text-green-500">+ ₹{cashDeposit.toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</span>
+                        <span className="font-medium text-green-500">+ ₹{cashDeposit.toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</span>
                     </div>
 
                     <Separator className="my-2" />
 
                     <div className="flex justify-between font-semibold text-base">
-                        <span >Gross Receivable</span>
+                        <span>Gross Receivable</span>
                         <span>₹{grossReceivable.toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</span>
                     </div>
 
@@ -849,23 +851,23 @@ function ShiftFormContents() {
                     
                     <div className="flex justify-between">
                         <span className="text-muted-foreground">Card Sales</span>
-                        <span className="text-red-500">- ₹{cardAmount.toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</span>
+                        <span className="font-medium text-red-500">- ₹{cardAmount.toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</span>
                     </div>
                      <div className="flex justify-between">
                         <span className="text-muted-foreground">UPI Sales</span>
-                        <span className="text-red-500">- ₹{upiAmount.toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</span>
+                        <span className="font-medium text-red-500">- ₹{upiAmount.toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</span>
                     </div>
                      <div className="flex justify-between">
                         <span className="text-muted-foreground">Credit Sales</span>
-                        <span className="text-red-500">- ₹{totalCredit.toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</span>
+                        <span className="font-medium text-red-500">- ₹{totalCredit.toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</span>
                     </div>
                      <div className="flex justify-between">
                         <span className="text-muted-foreground">Expenses</span>
-                        <span className="text-red-500">- ₹{totalExpenses.toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</span>
+                        <span className="font-medium text-red-500">- ₹{totalExpenses.toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</span>
                     </div>
                      <div className="flex justify-between">
                         <span className="text-muted-foreground">Payments</span>
-                        <span className="text-red-500">- ₹{totalPayments.toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</span>
+                        <span className="font-medium text-red-500">- ₹{totalPayments.toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</span>
                     </div>
                     
                     <Separator className="my-2" />
