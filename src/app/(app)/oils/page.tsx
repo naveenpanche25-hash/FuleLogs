@@ -30,65 +30,91 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { oilData, OilStock } from "@/lib/data";
+import { oilData as initialOilData, OilStock, oilDataMethods } from "@/lib/data";
 import { useToast } from "@/hooks/use-toast";
-import { CirclePlus, MinusCircle } from "lucide-react";
+import { CirclePlus, PlusCircle } from "lucide-react";
+
+type NewProductState = {
+    brand: string;
+    name: string;
+    packSize: string;
+    openingStock: number;
+    purchaseRate: number;
+    mrp: number;
+}
+
+const initialNewProductState: NewProductState = {
+    brand: "",
+    name: "",
+    packSize: "",
+    openingStock: 0,
+    purchaseRate: 0,
+    mrp: 0
+};
+
 
 export default function OilsPage() {
   const { toast } = useToast();
-  const [stock, setStock] = React.useState<OilStock[]>(oilData);
+  const [stock, setStock] = React.useState<OilStock[]>(initialOilData);
+  const [newProduct, setNewProduct] = React.useState<NewProductState>(initialNewProductState);
+  
+  // State for the "Add Stock" dialog
   const [selectedProduct, setSelectedProduct] = React.useState<OilStock | null>(null);
-  const [quantity, setQuantity] = React.useState(1);
+  const [quantityToAdd, setQuantityToAdd] = React.useState(1);
 
-  const handleAddStock = () => {
-    if (selectedProduct && quantity > 0) {
+
+  const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const { id, value } = e.target;
+    const isNumber = ['openingStock', 'purchaseRate', 'mrp'].includes(id);
+    setNewProduct(prev => ({ ...prev, [id]: isNumber ? parseFloat(value) || 0 : value }));
+  }
+
+  const handleAddNewProduct = () => {
+    if (newProduct.name && newProduct.brand && newProduct.packSize && newProduct.mrp > 0) {
+        const newEntry: OilStock = {
+            id: `oil${stock.length + 1}`,
+            ...newProduct,
+            received: 0,
+            sold: 0,
+            ...oilDataMethods
+        };
+        setStock(prev => [...prev, newEntry]);
+        setNewProduct(initialNewProductState); // Reset form
+        toast({
+            title: "Product Added",
+            description: `${newEntry.brand} ${newEntry.name} has been added to the inventory.`,
+        });
+        return true; // To close dialog
+    } else {
+        toast({
+            title: "Missing Information",
+            description: "Please fill out all required product details.",
+            variant: "destructive",
+        });
+        return false;
+    }
+  }
+
+   const handleAddStock = () => {
+    if (selectedProduct && quantityToAdd > 0) {
       setStock(
         stock.map((item) =>
           item.id === selectedProduct.id
-            ? { ...item, received: item.received + quantity }
+            ? { ...item, received: item.received + quantityToAdd }
             : item
         )
       );
       toast({
         title: "Stock Added",
-        description: `${quantity} unit(s) of ${selectedProduct.name} have been added to the inventory.`,
+        description: `${quantityToAdd} unit(s) of ${selectedProduct.name} have been added to the inventory.`,
       });
       setSelectedProduct(null);
-      setQuantity(1);
+      setQuantityToAdd(1);
       return true; // to close dialog
     }
     return false;
   };
 
-  const handleRecordSale = () => {
-    if (selectedProduct && quantity > 0) {
-      const currentClosingStock = selectedProduct.getClosingStock();
-      if (quantity > currentClosingStock) {
-        toast({
-            title: "Insufficient Stock",
-            description: `Cannot sell ${quantity} units. Only ${currentClosingStock} units of ${selectedProduct.name} are available.`,
-            variant: "destructive",
-        });
-        return false;
-      }
-      setStock(
-        stock.map((item) =>
-          item.id === selectedProduct.id
-            ? { ...item, sold: item.sold + quantity }
-            : item
-        )
-      );
-      toast({
-        title: "Sale Recorded",
-        description: `${quantity} unit(s) of ${selectedProduct.name} have been sold.`,
-      });
-      setSelectedProduct(null);
-      setQuantity(1);
-      return true; // to close dialog
-    }
-    return false;
-  };
 
   return (
     <Card>
@@ -100,71 +126,47 @@ export default function OilsPage() {
           </CardDescription>
         </div>
         <div className="flex gap-2">
-            {/* Add Stock Dialog */}
-            <Dialog onOpenChange={() => {setSelectedProduct(null); setQuantity(1)}}>
+            {/* Add New Product Dialog */}
+            <Dialog onOpenChange={(isOpen) => !isOpen && setNewProduct(initialNewProductState)}>
               <DialogTrigger asChild>
-                <Button><CirclePlus className="mr-2 h-4 w-4" /> Add Stock</Button>
+                <Button><CirclePlus className="mr-2 h-4 w-4" /> Add New Product</Button>
               </DialogTrigger>
               <DialogContent>
                 <DialogHeader>
-                  <DialogTitle>Add New Stock (Receipt Entry)</DialogTitle>
-                  <DialogDescription>Select a product and enter the quantity received.</DialogDescription>
+                  <DialogTitle>Add New Oil/Lubricant Product</DialogTitle>
+                  <DialogDescription>Enter the details for a new product to add it to your inventory.</DialogDescription>
                 </DialogHeader>
                 <div className="space-y-4 py-4">
-                    <div className="space-y-2">
-                        <Label htmlFor="product-select-add">Product</Label>
-                        <Select onValueChange={(value) => setSelectedProduct(stock.find(p => p.id === value) || null)}>
-                            <SelectTrigger id="product-select-add"><SelectValue placeholder="Select a product" /></SelectTrigger>
-                            <SelectContent>
-                                {stock.map(item => (
-                                    <SelectItem key={item.id} value={item.id}>{item.brand} - {item.name} ({item.packSize})</SelectItem>
-                                ))}
-                            </SelectContent>
-                        </Select>
-                    </div>
-                    <div className="space-y-2">
-                        <Label htmlFor="quantity-add">Quantity Received</Label>
-                        <Input id="quantity-add" type="number" value={quantity} onChange={(e) => setQuantity(parseInt(e.target.value, 10))} min="1" />
-                    </div>
-                </div>
-                <DialogFooter>
-                    <DialogClose asChild>
-                        <Button type="button" onClick={handleAddStock}>Add Stock</Button>
-                    </DialogClose>
-                </DialogFooter>
-              </DialogContent>
-            </Dialog>
-
-            {/* Record Sale Dialog */}
-             <Dialog onOpenChange={() => {setSelectedProduct(null); setQuantity(1)}}>
-              <DialogTrigger asChild>
-                <Button variant="outline"><MinusCircle className="mr-2 h-4 w-4" /> Record Sale</Button>
-              </DialogTrigger>
-              <DialogContent>
-                <DialogHeader>
-                  <DialogTitle>Record an Oil Sale</DialogTitle>
-                  <DialogDescription>Select a product and enter the quantity sold.</DialogDescription>
-                </DialogHeader>
-                 <div className="space-y-4 py-4">
-                    <div className="space-y-2">
-                        <Label htmlFor="product-select-sale">Product</Label>
-                        <Select onValueChange={(value) => setSelectedProduct(stock.find(p => p.id === value) || null)}>
-                            <SelectTrigger id="product-select-sale"><SelectValue placeholder="Select a product" /></SelectTrigger>
-                            <SelectContent>
-                                {stock.map(item => (
-                                    <SelectItem key={item.id} value={item.id}>{item.brand} - {item.name} ({item.packSize})</SelectItem>
-                                ))}
-                            </SelectContent>
-                        </Select>
-                    </div>
-                    <div className="space-y-2">
-                        <Label htmlFor="quantity-sale">Quantity Sold</Label>
-                        <Input id="quantity-sale" type="number" value={quantity} onChange={(e) => setQuantity(parseInt(e.target.value, 10))} min="1" />
+                    <div className="grid grid-cols-2 gap-4">
+                        <div className="space-y-2">
+                            <Label htmlFor="brand">Brand</Label>
+                            <Input id="brand" placeholder="e.g., Castrol" value={newProduct.brand} onChange={handleInputChange} />
+                        </div>
+                        <div className="space-y-2">
+                            <Label htmlFor="name">Product Name</Label>
+                            <Input id="name" placeholder="e.g., Active 4T" value={newProduct.name} onChange={handleInputChange} />
+                        </div>
+                         <div className="space-y-2">
+                            <Label htmlFor="packSize">Pack Size</Label>
+                            <Input id="packSize" placeholder="e.g., 1L" value={newProduct.packSize} onChange={handleInputChange} />
+                        </div>
+                        <div className="space-y-2">
+                            <Label htmlFor="openingStock">Opening Stock (Qty)</Label>
+                            <Input id="openingStock" type="number" placeholder="0" value={newProduct.openingStock || ''} onChange={handleInputChange} />
+                        </div>
+                        <div className="space-y-2">
+                            <Label htmlFor="purchaseRate">Purchase Rate (per unit)</Label>
+                            <Input id="purchaseRate" type="number" placeholder="0.00" value={newProduct.purchaseRate || ''} onChange={handleInputChange} />
+                        </div>
+                         <div className="space-y-2">
+                            <Label htmlFor="mrp">Selling Rate (MRP)</Label>
+                            <Input id="mrp" type="number" placeholder="0.00" value={newProduct.mrp || ''} onChange={handleInputChange} />
+                        </div>
                     </div>
                 </div>
                 <DialogFooter>
                     <DialogClose asChild>
-                      <Button type="button" onClick={handleRecordSale}>Record Sale</Button>
+                        <Button type="button" onClick={handleAddNewProduct}>Add Product</Button>
                     </DialogClose>
                 </DialogFooter>
               </DialogContent>
@@ -184,6 +186,7 @@ export default function OilsPage() {
               <TableHead className="text-right">Purchase Rate</TableHead>
               <TableHead className="text-right">Selling Rate (MRP)</TableHead>
               <TableHead className="text-right">Profit Margin</TableHead>
+              <TableHead className="text-center">Actions</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -206,6 +209,33 @@ export default function OilsPage() {
                   <TableCell className={`text-right font-medium ${profitMargin >= 0 ? 'text-green-600' : 'text-red-600'}`}>
                     ₹{profitMargin.toFixed(2)}
                   </TableCell>
+                   <TableCell className="text-center">
+                        <Dialog onOpenChange={(isOpen) => { if(!isOpen) { setSelectedProduct(null); setQuantityToAdd(1) }}}>
+                            <DialogTrigger asChild>
+                                <Button variant="ghost" size="sm" onClick={() => setSelectedProduct(item)}>
+                                    <PlusCircle className="mr-2 h-4 w-4" />
+                                    Stock
+                                </Button>
+                            </DialogTrigger>
+                            <DialogContent>
+                                <DialogHeader>
+                                <DialogTitle>Add Stock for {selectedProduct?.name}</DialogTitle>
+                                <DialogDescription>Enter the quantity of stock received for this product.</DialogDescription>
+                                </DialogHeader>
+                                <div className="space-y-4 py-4">
+                                    <div className="space-y-2">
+                                        <Label htmlFor="quantity-add">Quantity Received</Label>
+                                        <Input id="quantity-add" type="number" value={quantityToAdd} onChange={(e) => setQuantityToAdd(parseInt(e.target.value, 10))} min="1" />
+                                    </div>
+                                </div>
+                                <DialogFooter>
+                                    <DialogClose asChild>
+                                        <Button type="button" onClick={handleAddStock}>Add Stock</Button>
+                                    </DialogClose>
+                                </DialogFooter>
+                            </DialogContent>
+                        </Dialog>
+                   </TableCell>
                 </TableRow>
               )
             })}

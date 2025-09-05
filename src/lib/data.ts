@@ -168,7 +168,7 @@ export type OilStock = {
 };
 
 
-const oilDataMethods = {
+export const oilDataMethods = {
     getClosingStock: function(this: Omit<OilStock, 'getClosingStock' | 'getProfitMargin'>) {
         return this.openingStock + this.received - this.sold;
     },
@@ -251,4 +251,16 @@ export function addShiftReport(report: ShiftReport) {
   const newReports = [report, ...existingReports];
   shiftReportData = newReports; // update in-memory array
   localStorage.setItem("fuellog_shiftReports", JSON.stringify(newReports));
+}
+
+// In a real app, you would have an API call to a database
+// For this prototype, we'll just use a local array.
+// To make data persistent across reloads, we can use localStorage.
+if (typeof window !== 'undefined') {
+    const savedReports = localStorage.getItem("fuellog_shiftReports");
+    if (savedReports) {
+        shiftReportData = JSON.parse(savedReports).map((r: any) => ({ ...r, date: new Date(r.date)}));
+    } else {
+        shiftReportData = [];
+    }
 }
