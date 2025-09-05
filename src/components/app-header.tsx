@@ -20,7 +20,6 @@ import {
 
 const pageTitles: { [key: string]: string } = {
   "/dashboard": "Dashboard",
-  "/sales": "Daily Sales",
   "/shifts": "Shift Entry",
   "/stock": "Tank Stock",
   "/purchases": "Purchases",

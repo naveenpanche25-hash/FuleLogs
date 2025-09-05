@@ -28,7 +28,6 @@ import { useSettings } from "@/context/settings-context";
 const navItems = {
   Admin: [
     { href: "/dashboard", icon: LayoutDashboard, label: "Dashboard" },
-    { href: "/sales", icon: Fuel, label: "Daily Sales" },
     { href: "/shifts", icon: ClipboardList, label: "Shift Entry" },
     { href: "/stock", icon: Droplets, label: "Tank Stock" },
     { href: "/oils", icon: Shell, label: "Oils & Lubricants" },
