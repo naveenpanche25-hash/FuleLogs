@@ -29,7 +29,7 @@ const navItems = {
   Admin: [
     { href: "/dashboard", icon: LayoutDashboard, label: "Dashboard" },
     { href: "/shifts", icon: ClipboardList, label: "Shift Entry" },
-    { href: "/stock", icon: Droplets, label: "Tank Stock" },
+    { href: "/stock-update", icon: Droplets, label: "Stock Update" },
     { href: "/oils", icon: Shell, label: "Oils & Lubricants" },
     { href: "/purchases", icon: Truck, label: "Purchases" },
     { href: "/credit", icon: CreditCard, label: "Credit Ledger" },

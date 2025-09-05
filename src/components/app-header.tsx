@@ -21,15 +21,16 @@ import {
 const pageTitles: { [key: string]: string } = {
   "/dashboard": "Dashboard",
   "/shifts": "Shift Entry",
-  "/stock": "Tank Stock",
+  "/stock-update": "Stock Update",
   "/purchases": "Purchases",
   "/credit": "Credit Ledger",
   "/staff": "Staff Shifts",
   "/customers": "Customers",
   "/settings": "Settings",
-  "/reports/daily-sales": "Daily Sales Report",
+  "/reports/daily-sales": "Daily Sales Record",
   "/reports/shift-summary": "Shift Summary Report",
   "/oils": "Oils & Lubricants",
+  "/reports/oil-sales": "Oil Sales Report",
 };
 
 export function AppHeader() {
