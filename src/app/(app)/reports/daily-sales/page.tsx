@@ -22,6 +22,7 @@ import { format } from "date-fns"
 
 type DailySalesRow = {
     date: Date;
+    openingDip: number; // The actual dip reading in mm
     openingDipStock: number; // Placeholder
     receipt: number;
     meterSales: number;
@@ -43,7 +44,8 @@ function SalesTable({ title, data }: { title: string, data: DailySalesRow[] }) {
               <TableHeader>
                 <TableRow>
                   <TableHead className="w-[100px]">Date</TableHead>
-                  <TableHead className="text-right">Opening Dip</TableHead>
+                  <TableHead className="text-right">Opening Dip (mm)</TableHead>
+                  <TableHead className="text-right">Opening Stock</TableHead>
                   <TableHead className="text-right">Receipt</TableHead>
                   <TableHead className="text-right">Total Stock</TableHead>
                   <TableHead className="text-right">Sale by Meter</TableHead>
@@ -65,6 +67,7 @@ function SalesTable({ title, data }: { title: string, data: DailySalesRow[] }) {
                   return (
                     <TableRow key={index}>
                       <TableCell>{format(record.date, "dd/MM/yy")}</TableCell>
+                      <TableCell className="text-right font-medium">{record.openingDip.toLocaleString('en-IN')}</TableCell>
                       <TableCell className="text-right">{record.openingDipStock.toLocaleString('en-IN')}</TableCell>
                       <TableCell className="text-right text-green-500">+{record.receipt.toLocaleString('en-IN')}</TableCell>
                       <TableCell className="text-right font-medium">{totalStock.toLocaleString('en-IN')}</TableCell>
@@ -113,9 +116,17 @@ export default function DailySalesPage() {
                      const purchasesOnDate = allPurchases.filter(p => format(p.unloadingDate, 'yyyy-MM-dd') === dateStr && p.fuelType === fuelType);
                      const totalPurchased = purchasesOnDate.reduce((acc, p) => acc + p.quantity, 0);
 
+                     // Find the morning shift report for this day to get the opening dip
+                     const morningReport = sortedReports.find(r => format(r.date, 'yyyy-MM-dd') === dateStr && r.shift === 'Morning');
+                     const openingDipReading = morningReport?.openingDip?.[fuelType.toLowerCase() as 'petrol' | 'diesel'] || 0;
+                     
+                     // Placeholder logic for converting dip to stock. In a real scenario, this would use a dip chart/formula.
+                     const openingStock = openingDipReading * 10; // e.g. 1mm = 10L
+
                     dailyData[dateStr] = {
                         date: new Date(dateStr),
-                        openingDipStock: 10000, // Placeholder
+                        openingDip: openingDipReading,
+                        openingDipStock: openingStock, // Use calculated stock
                         receipt: totalPurchased,
                         meterSales: 0,
                         testing: 0,

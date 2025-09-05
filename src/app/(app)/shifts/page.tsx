@@ -219,267 +219,508 @@ function ShiftFormContents() {
     
     const notes = formValues.notes || {};
     const actualCash = React.useMemo(() => {
-        return Object.values(notes).reduce((sum, value) => sum + (Number(value) || 0), 0);
+        const noteValues = [
+            (notes.n2000 || 0) * 2000,
+            (notes.n500 || 0) * 500,
+            (notes.n200 || 0) * 200,
+            (notes.n100 || 0) * 100,
+            (notes.n50 || 0) * 50,
+            (notes.n20 || 0) * 20,
+            (notes.n10 || 0) * 10,
+            (Number(notes.coins) || 0)
+        ];
+        return noteValues.reduce((sum, value) => sum + value, 0);
     }, [notes]);
     
     const difference = actualCash - expectedCash;
 
 
     return (
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-          <div className="lg:col-span-2 space-y-6">
-            <Card>
-                <CardHeader>
-                    <CardTitle>Shift Details</CardTitle>
-                    <CardDescription>
-                        Select your name, shift and date. These are typically set by the admin.
-                    </CardDescription>
-                </CardHeader>
-                <CardContent className="grid sm:grid-cols-2 gap-6">
-                     <FormField
-                        control={control}
-                        name="date"
-                        render={({ field }) => (
-                            <FormItem className="flex flex-col">
-                            <FormLabel>Shift Date</FormLabel>
-                            <Popover>
-                                <PopoverTrigger asChild>
-                                <FormControl>
-                                    <Button
-                                    variant={"outline"}
-                                    className={cn(
-                                        "pl-3 text-left font-normal",
-                                        !field.value && "text-muted-foreground"
-                                    )}
-                                    disabled={!isAdmin}
-                                    >
-                                    {field.value ? (
-                                        format(field.value, "PPP")
-                                    ) : (
-                                        <span>Pick a date</span>
-                                    )}
-                                    <CalendarIcon className="ml-auto h-4 w-4 opacity-50" />
-                                    </Button>
-                                </FormControl>
-                                </PopoverTrigger>
-                                <PopoverContent className="w-auto p-0" align="start">
-                                <Calendar
-                                    mode="single"
-                                    selected={field.value}
-                                    onSelect={field.onChange}
-                                    defaultMonth={field.value}
-                                    disabled={(date) => date > new Date() || date < new Date("1900-01-01")}
-                                    initialFocus
-                                />
-                                </PopoverContent>
-                            </Popover>
-                            <FormMessage />
-                            </FormItem>
-                        )}
-                        />
-                    <FormField
-                        control={control}
-                        name="shift"
-                        render={({ field }) => (
-                            <FormItem>
-                            <FormLabel>Shift</FormLabel>
-                            <Select onValueChange={field.onChange} defaultValue={field.value} disabled={!isAdmin}>
-                                <FormControl>
-                                <SelectTrigger>
-                                    <SelectValue placeholder="Select a shift" />
-                                </SelectTrigger>
-                                </FormControl>
-                                <SelectContent>
-                                    <SelectItem value="Morning">Morning</SelectItem>
-                                    <SelectItem value="Evening">Evening</SelectItem>
-                                    <SelectItem value="Night">Night</SelectItem>
-                                </SelectContent>
-                            </Select>
-                            <FormMessage />
-                            </FormItem>
-                        )}
-                    />
-                    <FormField
-                        control={control}
-                        name="staffName"
-                        render={({ field }) => (
-                            <FormItem>
-                            <FormLabel>Staff Member</FormLabel>
-                            <Select onValueChange={field.onChange} defaultValue={field.value} disabled={!isAdmin}>
-                                <FormControl>
-                                <SelectTrigger>
-                                    <SelectValue placeholder="Select staff member" />
-                                </SelectTrigger>
-                                </FormControl>
-                                <SelectContent>
-                                    {staffData.map(staff => (
-                                        <SelectItem key={staff.id} value={staff.name}>{staff.name}</SelectItem>
-                                    ))}
-                                </SelectContent>
-                            </Select>
-                            <FormMessage />
-                            </FormItem>
-                        )}
-                    />
-                </CardContent>
-            </Card>
-
-            {isMorningShift && (
+        <>
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+            <div className="lg:col-span-2 space-y-6">
                 <Card>
                     <CardHeader>
-                        <CardTitle>Opening Dip Reading</CardTitle>
-                        <CardDescription>Enter the morning opening dip reading in mm. Stock is calculated automatically.</CardDescription>
+                        <CardTitle>Shift Details</CardTitle>
+                        <CardDescription>
+                            Select your name, shift and date. These are typically set by the admin.
+                        </CardDescription>
+                    </CardHeader>
+                    <CardContent className="grid sm:grid-cols-2 gap-6">
+                        <FormField
+                            control={control}
+                            name="date"
+                            render={({ field }) => (
+                                <FormItem className="flex flex-col">
+                                <FormLabel>Shift Date</FormLabel>
+                                <Popover>
+                                    <PopoverTrigger asChild>
+                                    <FormControl>
+                                        <Button
+                                        variant={"outline"}
+                                        className={cn(
+                                            "pl-3 text-left font-normal",
+                                            !field.value && "text-muted-foreground"
+                                        )}
+                                        disabled={!isAdmin}
+                                        >
+                                        {field.value ? (
+                                            format(field.value, "PPP")
+                                        ) : (
+                                            <span>Pick a date</span>
+                                        )}
+                                        <CalendarIcon className="ml-auto h-4 w-4 opacity-50" />
+                                        </Button>
+                                    </FormControl>
+                                    </PopoverTrigger>
+                                    <PopoverContent className="w-auto p-0" align="start">
+                                    <Calendar
+                                        mode="single"
+                                        selected={field.value}
+                                        onSelect={field.onChange}
+                                        defaultMonth={field.value}
+                                        disabled={(date) => date > new Date() || date < new Date("1900-01-01")}
+                                        initialFocus
+                                    />
+                                    </PopoverContent>
+                                </Popover>
+                                <FormMessage />
+                                </FormItem>
+                            )}
+                            />
+                        <FormField
+                            control={control}
+                            name="shift"
+                            render={({ field }) => (
+                                <FormItem>
+                                <FormLabel>Shift</FormLabel>
+                                <Select onValueChange={field.onChange} defaultValue={field.value} disabled={!isAdmin}>
+                                    <FormControl>
+                                    <SelectTrigger>
+                                        <SelectValue placeholder="Select a shift" />
+                                    </SelectTrigger>
+                                    </FormControl>
+                                    <SelectContent>
+                                        <SelectItem value="Morning">Morning</SelectItem>
+                                        <SelectItem value="Evening">Evening</SelectItem>
+                                        <SelectItem value="Night">Night</SelectItem>
+                                    </SelectContent>
+                                </Select>
+                                <FormMessage />
+                                </FormItem>
+                            )}
+                        />
+                        <FormField
+                            control={control}
+                            name="staffName"
+                            render={({ field }) => (
+                                <FormItem>
+                                <FormLabel>Staff Member</FormLabel>
+                                <Select onValueChange={field.onChange} defaultValue={field.value} disabled={!isAdmin}>
+                                    <FormControl>
+                                    <SelectTrigger>
+                                        <SelectValue placeholder="Select staff member" />
+                                    </SelectTrigger>
+                                    </FormControl>
+                                    <SelectContent>
+                                        {staffData.map(staff => (
+                                            <SelectItem key={staff.id} value={staff.name}>{staff.name}</SelectItem>
+                                        ))}
+                                    </SelectContent>
+                                </Select>
+                                <FormMessage />
+                                </FormItem>
+                            )}
+                        />
+                    </CardContent>
+                </Card>
+
+                {isMorningShift && (
+                    <Card>
+                        <CardHeader>
+                            <CardTitle>Opening Dip Reading</CardTitle>
+                            <CardDescription>Enter the morning opening dip reading in mm. Stock is calculated automatically.</CardDescription>
+                        </CardHeader>
+                        <CardContent className="grid grid-cols-1 sm:grid-cols-2 gap-6">
+                            <FormField
+                                control={control}
+                                name="openingDip.petrol"
+                                render={({ field }) => (
+                                    <FormItem>
+                                        <FormLabel>Petrol Dip (mm)</FormLabel>
+                                        <FormControl><Input type="number" placeholder="e.g. 1250" {...field} /></FormControl>
+                                        <FormDescription>Est. Opening Stock: {(field.value * 10).toLocaleString('en-IN')} L</FormDescription>
+                                        <FormMessage />
+                                    </FormItem>
+                                )}
+                            />
+                            <FormField
+                                control={control}
+                                name="openingDip.diesel"
+                                render={({ field }) => (
+                                    <FormItem>
+                                        <FormLabel>Diesel Dip (mm)</FormLabel>
+                                        <FormControl><Input type="number" placeholder="e.g. 1800" {...field} /></FormControl>
+                                        <FormDescription>Est. Opening Stock: {(field.value * 10).toLocaleString('en-IN')} L</FormDescription>
+                                        <FormMessage />
+                                    </FormItem>
+                                )}
+                            />
+                        </CardContent>
+                    </Card>
+                )}
+
+                <Card>
+                    <CardHeader>
+                        <CardTitle>Meter Readings</CardTitle>
+                        <CardDescription>Enter the opening and closing meter readings for each nozzle.</CardDescription>
+                    </CardHeader>
+                    <CardContent>
+                        <div className="space-y-4">
+                            {nozzleFields.map((field, index) => {
+                                const opening = formValues.nozzleReadings?.[index]?.openingReading || 0;
+                                const closing = formValues.nozzleReadings?.[index]?.closingReading || 0;
+                                const litresSold = closing > opening ? closing - opening : 0;
+                                return (
+                                    <div key={field.id} className="grid grid-cols-1 sm:grid-cols-5 gap-4 p-4 border rounded-lg relative items-end">
+                                        <div className="sm:col-span-1">
+                                            <Label>Nozzle</Label>
+                                            <Input value={`${field.nozzleId} (${field.fuelType})`} disabled className="mt-2" />
+                                        </div>
+                                        <FormField
+                                            control={control}
+                                            name={`nozzleReadings.${index}.openingReading`}
+                                            render={({ field }) => (
+                                                <FormItem>
+                                                    <FormLabel>Opening</FormLabel>
+                                                    <FormControl><Input type="number" {...field} disabled={!isAdmin} /></FormControl>
+                                                    <FormMessage />
+                                                </FormItem>
+                                            )}
+                                        />
+                                        <FormField
+                                            control={control}
+                                            name={`nozzleReadings.${index}.closingReading`}
+                                            render={({ field }) => (
+                                                <FormItem>
+                                                    <FormLabel>Closing</FormLabel>
+                                                    <FormControl><Input type="number" {...field} placeholder="Enter closing" /></FormControl>
+                                                    <FormMessage />
+                                                </FormItem>
+                                            )}
+                                        />
+                                        <div className="space-y-2">
+                                            <Label>Litres Sold</Label>
+                                            <Input type="text" value={litresSold.toFixed(2)} disabled />
+                                        </div>
+                                        <FormField
+                                            control={control}
+                                            name={`nozzleReadings.${index}.rate`}
+                                            render={({ field }) => (
+                                                <FormItem>
+                                                    <FormLabel>Rate</FormLabel>
+                                                    <FormControl><Input type="number" {...field} disabled /></FormControl>
+                                                    <FormMessage />
+                                                </FormItem>
+                                            )}
+                                        />
+                                    </div>
+                                )
+                            })}
+                        </div>
+                    </CardContent>
+                </Card>
+
+                <Card>
+                    <CardHeader>
+                        <CardTitle>Fuel Testing</CardTitle>
+                        <CardDescription>Enter the quantity of fuel used for testing in Litres.</CardDescription>
                     </CardHeader>
                     <CardContent className="grid grid-cols-1 sm:grid-cols-2 gap-6">
                         <FormField
                             control={control}
-                            name="openingDip.petrol"
+                            name="testing.petrol"
                             render={({ field }) => (
                                 <FormItem>
-                                    <FormLabel>Petrol Dip (mm)</FormLabel>
-                                    <FormControl><Input type="number" placeholder="e.g. 1250" {...field} /></FormControl>
-                                    <FormDescription>Opening Stock: 13,450 L</FormDescription>
+                                    <FormLabel>Petrol Testing (L)</FormLabel>
+                                    <FormControl><Input type="number" placeholder="0.00" {...field} /></FormControl>
                                     <FormMessage />
                                 </FormItem>
                             )}
                         />
                         <FormField
                             control={control}
-                            name="openingDip.diesel"
+                            name="testing.diesel"
                             render={({ field }) => (
                                 <FormItem>
-                                    <FormLabel>Diesel Dip (mm)</FormLabel>
-                                    <FormControl><Input type="number" placeholder="e.g. 1800" {...field} /></FormControl>
-                                    <FormDescription>Opening Stock: 19,900 L</FormDescription>
+                                    <FormLabel>Diesel Testing (L)</FormLabel>
+                                    <FormControl><Input type="number" placeholder="0.00" {...field} /></FormControl>
                                     <FormMessage />
                                 </FormItem>
                             )}
                         />
                     </CardContent>
                 </Card>
-            )}
 
-            <Card>
-                <CardHeader>
-                    <CardTitle>Meter Readings</CardTitle>
-                    <CardDescription>Enter the opening and closing meter readings for each nozzle.</CardDescription>
-                </CardHeader>
-                <CardContent>
-                    <div className="space-y-4">
-                        {nozzleFields.map((field, index) => {
-                            const opening = formValues.nozzleReadings?.[index]?.openingReading || 0;
-                            const closing = formValues.nozzleReadings?.[index]?.closingReading || 0;
-                            const litresSold = closing > opening ? closing - opening : 0;
-                            return (
-                                <div key={field.id} className="grid grid-cols-1 sm:grid-cols-5 gap-4 p-4 border rounded-lg relative items-end">
-                                    <div className="sm:col-span-1">
-                                        <Label>Nozzle</Label>
-                                        <Input value={`${field.nozzleId} (${field.fuelType})`} disabled className="mt-2" />
+                <Card>
+                    <CardHeader>
+                        <CardTitle>Oil & Lubricant Sales</CardTitle>
+                        <CardDescription>Log any oil products sold during the shift.</CardDescription>
+                    </CardHeader>
+                    <CardContent>
+                        <div className="space-y-4">
+                            {oilFields.map((field, index) => {
+                                return (
+                                    <div key={field.id} className="grid grid-cols-1 sm:grid-cols-6 gap-4 p-4 border rounded-lg">
+                                        <FormField
+                                            control={control}
+                                            name={`oilSales.${index}.productId`}
+                                            render={({ field: formField }) => (
+                                                <FormItem className="sm:col-span-2">
+                                                    <FormLabel>Product</FormLabel>
+                                                    <Select onValueChange={(value) => {
+                                                        const product = oilData.find(p => p.id === value);
+                                                        if (product) {
+                                                            setValue(`oilSales.${index}.rate`, product.mrp);
+                                                            const qty = getValues(`oilSales.${index}.quantity`) || 0;
+                                                            setValue(`oilSales.${index}.amount`, qty * product.mrp);
+                                                        }
+                                                        formField.onChange(value);
+                                                    }} defaultValue={formField.value}>
+                                                        <FormControl><SelectTrigger><SelectValue placeholder="Select" /></SelectTrigger></FormControl>
+                                                        <SelectContent>
+                                                            {oilData.map(p => (
+                                                                <SelectItem key={p.id} value={p.id}>{p.brand} - {p.name}</SelectItem>
+                                                            ))}
+                                                        </SelectContent>
+                                                    </Select>
+                                                    <FormMessage />
+                                                </FormItem>
+                                            )}
+                                        />
+                                        <FormField
+                                            control={control}
+                                            name={`oilSales.${index}.quantity`}
+                                            render={({ field: formField }) => (
+                                                <FormItem>
+                                                    <FormLabel>Qty</FormLabel>
+                                                    <FormControl><Input type="number" {...formField} onChange={(e) => {
+                                                        const qty = parseInt(e.target.value, 10);
+                                                        const rate = getValues(`oilSales.${index}.rate`) || 0;
+                                                        setValue(`oilSales.${index}.amount`, qty * rate);
+                                                        formField.onChange(e);
+                                                    }} /></FormControl>
+                                                    <FormMessage />
+                                                </FormItem>
+                                            )}
+                                        />
+                                        <FormField
+                                            control={control}
+                                            name={`oilSales.${index}.paymentMode`}
+                                            render={({ field }) => (
+                                                <FormItem>
+                                                    <FormLabel>Payment</FormLabel>
+                                                    <Select onValueChange={field.onChange} defaultValue={field.value}>
+                                                        <FormControl><SelectTrigger><SelectValue placeholder="Mode" /></SelectTrigger></FormControl>
+                                                        <SelectContent>
+                                                            <SelectItem value="Cash">Cash</SelectItem>
+                                                            <SelectItem value="Credit">Credit</SelectItem>
+                                                        </SelectContent>
+                                                    </Select>
+                                                    <FormMessage />
+                                                </FormItem>
+                                            )}
+                                        />
+                                        <FormField
+                                            control={control}
+                                            name={`oilSales.${index}.customerName`}
+                                            render={({ field }) => (
+                                                <FormItem className={getValues(`oilSales.${index}.paymentMode`) !== 'Credit' ? 'hidden' : ''}>
+                                                    <FormLabel>Customer</FormLabel>
+                                                    <Select onValueChange={field.onChange} defaultValue={field.value}>
+                                                        <FormControl><SelectTrigger><SelectValue placeholder="Select" /></SelectTrigger></FormControl>
+                                                        <SelectContent>
+                                                            {customerData.map(c => <SelectItem key={c.id} value={c.name}>{c.name}</SelectItem>)}
+                                                        </SelectContent>
+                                                    </Select>
+                                                    <FormMessage />
+                                                </FormItem>
+                                            )}
+                                        />
+                                        <div className="flex items-end gap-2">
+                                            <FormField
+                                                control={control}
+                                                name={`oilSales.${index}.amount`}
+                                                render={({ field }) => (
+                                                    <FormItem className="flex-1">
+                                                        <FormLabel>Amount</FormLabel>
+                                                        <FormControl><Input type="number" {...field} disabled /></FormControl>
+                                                        <FormMessage />
+                                                    </FormItem>
+                                                )}
+                                            />
+                                            <Button type="button" variant="destructive" size="icon" onClick={() => removeOil(index)}>
+                                                <Trash2 className="h-4 w-4" />
+                                            </Button>
+                                        </div>
                                     </div>
+                                )
+                            })}
+                        </div>
+                        <Button 
+                            type="button" 
+                            variant="outline" 
+                            size="sm" 
+                            className="mt-4"
+                            onClick={() => appendOil({ productId: '', quantity: 1, rate: 0, amount: 0, paymentMode: 'Cash' })}
+                        >
+                            <PlusCircle className="mr-2 h-4 w-4" /> Add Oil Sale
+                        </Button>
+                    </CardContent>
+                </Card>
+                
+                <Card>
+                    <CardHeader>
+                        <CardTitle>Deposits</CardTitle>
+                        <CardDescription>Log any cash deposits made by customers during the shift.</CardDescription>
+                    </CardHeader>
+                    <CardContent>
+                        <div className="space-y-4">
+                            {depositFields.map((field, index) => (
+                                <div key={field.id} className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                                     <FormField
                                         control={control}
-                                        name={`nozzleReadings.${index}.openingReading`}
+                                        name={`deposits.${index}.customerName`}
                                         render={({ field }) => (
-                                            <FormItem>
-                                                <FormLabel>Opening</FormLabel>
-                                                <FormControl><Input type="number" {...field} disabled={!isAdmin} /></FormControl>
+                                            <FormItem className="sm:col-span-2">
+                                                <FormLabel>Deposited By (Customer Name)</FormLabel>
+                                                <FormControl><Input placeholder="e.g., John Doe" {...field} /></FormControl>
                                                 <FormMessage />
                                             </FormItem>
                                         )}
                                     />
+                                    <div className="flex items-end gap-2">
                                     <FormField
                                         control={control}
-                                        name={`nozzleReadings.${index}.closingReading`}
+                                        name={`deposits.${index}.amount`}
                                         render={({ field }) => (
-                                            <FormItem>
-                                                <FormLabel>Closing</FormLabel>
-                                                <FormControl><Input type="number" {...field} placeholder="Enter closing" /></FormControl>
+                                            <FormItem className="flex-1">
+                                                <FormLabel>Amount</FormLabel>
+                                                <FormControl><Input type="number" placeholder="0.00" {...field} /></FormControl>
                                                 <FormMessage />
                                             </FormItem>
                                         )}
                                     />
-                                     <div className="space-y-2">
-                                        <Label>Litres Sold</Label>
-                                        <Input type="text" value={litresSold.toFixed(2)} disabled />
+                                        <Button type="button" variant="destructive" size="icon" onClick={() => removeDeposit(index)}>
+                                            <Trash2 className="h-4 w-4" />
+                                        </Button>
                                     </div>
-                                    <FormField
-                                        control={control}
-                                        name={`nozzleReadings.${index}.rate`}
-                                        render={({ field }) => (
-                                            <FormItem>
-                                                <FormLabel>Rate</FormLabel>
-                                                <FormControl><Input type="number" {...field} disabled /></FormControl>
-                                                <FormMessage />
-                                            </FormItem>
-                                        )}
-                                    />
                                 </div>
-                            )
-                        })}
-                    </div>
-                </CardContent>
-            </Card>
+                            ))}
+                        </div>
+                        <Button 
+                            type="button" 
+                            variant="outline" 
+                            size="sm" 
+                            className="mt-4"
+                            onClick={() => appendDeposit({ customerName: '', amount: 0 })}
+                        >
+                            <PlusCircle className="mr-2 h-4 w-4" /> Add Deposit
+                        </Button>
+                    </CardContent>
+                </Card>
 
-            <Card>
-                <CardHeader>
-                    <CardTitle>Fuel Testing</CardTitle>
-                    <CardDescription>Enter the quantity of fuel used for testing in Litres.</CardDescription>
-                </CardHeader>
-                <CardContent className="grid grid-cols-1 sm:grid-cols-2 gap-6">
-                    <FormField
-                        control={control}
-                        name="testing.petrol"
-                        render={({ field }) => (
-                            <FormItem>
-                                <FormLabel>Petrol Testing (L)</FormLabel>
-                                <FormControl><Input type="number" placeholder="0.00" {...field} /></FormControl>
-                                <FormMessage />
-                            </FormItem>
-                        )}
-                    />
-                    <FormField
-                        control={control}
-                        name="testing.diesel"
-                        render={({ field }) => (
-                            <FormItem>
-                                <FormLabel>Diesel Testing (L)</FormLabel>
-                                <FormControl><Input type="number" placeholder="0.00" {...field} /></FormControl>
-                                <FormMessage />
-                            </FormItem>
-                        )}
-                    />
-                </CardContent>
-            </Card>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <Card>
+                        <CardHeader>
+                            <CardTitle>Other Collections</CardTitle>
+                            <CardDescription>Enter amounts for non-cash payments like Card and UPI.</CardDescription>
+                        </CardHeader>
+                        <CardContent className="space-y-4">
+                            <FormField control={control} name="card" render={({ field }) => (
+                                <FormItem><FormLabel>Card Collected</FormLabel><FormControl><Input type="number" placeholder="0.00" {...field} /></FormControl><FormMessage /></FormItem>
+                            )} />
+                            <FormField control={control} name="upi" render={({ field }) => (
+                                <FormItem><FormLabel>UPI Collected</FormLabel><FormControl><Input type="number" placeholder="0.00" {...field} /></FormControl><FormMessage /></FormItem>
+                            )} />
+                        </CardContent>
+                    </Card>
 
-            <Card>
-                <CardHeader>
-                    <CardTitle>Oil & Lubricant Sales</CardTitle>
-                    <CardDescription>Log any oil products sold during the shift.</CardDescription>
-                </CardHeader>
-                <CardContent>
-                     <div className="space-y-4">
-                        {oilFields.map((field, index) => {
-                            return (
+                    <Card>
+                        <CardHeader>
+                            <CardTitle>Cash Details</CardTitle>
+                            <CardDescription>Enter the count of each note denomination.</CardDescription>
+                        </CardHeader>
+                        <CardContent className="space-y-2">
+                            <div className="grid grid-cols-2 gap-4">
+                                <FormField control={control} name="notes.n2000" render={({ field }) => (
+                                    <FormItem><FormLabel>₹2000</FormLabel><FormControl><Input type="number" placeholder="0" {...field} /></FormControl></FormItem>
+                                )} />
+                                <FormField control={control} name="notes.n500" render={({ field }) => (
+                                    <FormItem><FormLabel>₹500</FormLabel><FormControl><Input type="number" placeholder="0" {...field} /></FormControl></FormItem>
+                                )} />
+                                <FormField control={control} name="notes.n200" render={({ field }) => (
+                                    <FormItem><FormLabel>₹200</FormLabel><FormControl><Input type="number" placeholder="0" {...field} /></FormControl></FormItem>
+                                )} />
+                                <FormField control={control} name="notes.n100" render={({ field }) => (
+                                    <FormItem><FormLabel>₹100</FormLabel><FormControl><Input type="number" placeholder="0" {...field} /></FormControl></FormItem>
+                                )} />
+                                <FormField control={control} name="notes.n50" render={({ field }) => (
+                                    <FormItem><FormLabel>₹50</FormLabel><FormControl><Input type="number" placeholder="0" {...field} /></FormControl></FormItem>
+                                )} />
+                                <FormField control={control} name="notes.n20" render={({ field }) => (
+                                    <FormItem><FormLabel>₹20</FormLabel><FormControl><Input type="number" placeholder="0" {...field} /></FormControl></FormItem>
+                                )} />
+                                <FormField control={control} name="notes.n10" render={({ field }) => (
+                                    <FormItem><FormLabel>₹10</FormLabel><FormControl><Input type="number" placeholder="0" {...field} /></FormControl></FormItem>
+                                )} />
+                                <FormField control={control} name="notes.coins" render={({ field }) => (
+                                    <FormItem><FormLabel>Coins</FormLabel><FormControl><Input type="number" placeholder="0.00" {...field} /></FormControl></FormItem>
+                                )} />
+                            </div>
+                            <div className="flex justify-between items-center pt-2">
+                                <span className="text-muted-foreground text-sm">Total Cash</span>
+                                <span className="font-bold">₹{actualCash.toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</span>
+                            </div>
+                        </CardContent>
+                    </Card>
+                </div>
+                
+                <Card>
+                    <CardHeader>
+                        <CardTitle>Fuel Credit Sales</CardTitle>
+                        <CardDescription>Log any fuel sales made on credit during your shift.</CardDescription>
+                    </CardHeader>
+                    <CardContent>
+                        <div className="space-y-4">
+                            {creditFields.map((field, index) => (
                                 <div key={field.id} className="grid grid-cols-1 sm:grid-cols-6 gap-4 p-4 border rounded-lg">
                                     <FormField
                                         control={control}
-                                        name={`oilSales.${index}.productId`}
-                                        render={({ field: formField }) => (
-                                            <FormItem className="sm:col-span-2">
-                                                <FormLabel>Product</FormLabel>
-                                                <Select onValueChange={(value) => {
-                                                    const product = oilData.find(p => p.id === value);
-                                                    if (product) {
-                                                        setValue(`oilSales.${index}.rate`, product.mrp);
-                                                        const qty = getValues(`oilSales.${index}.quantity`) || 0;
-                                                        setValue(`oilSales.${index}.amount`, qty * product.mrp);
-                                                    }
-                                                    formField.onChange(value);
-                                                }} defaultValue={formField.value}>
-                                                    <FormControl><SelectTrigger><SelectValue placeholder="Select" /></SelectTrigger></FormControl>
+                                        name={`creditSales.${index}.billNumber`}
+                                        render={({ field }) => (
+                                            <FormItem>
+                                                <FormLabel>Bill No.</FormLabel>
+                                                <FormControl><Input placeholder="e.g., #12345" {...field} /></FormControl>
+                                                <FormMessage />
+                                            </FormItem>
+                                        )}
+                                    />
+                                    <FormField
+                                        control={control}
+                                        name={`creditSales.${index}.customerName`}
+                                        render={({ field }) => (
+                                            <FormItem>
+                                                <FormLabel>Customer</FormLabel>
+                                                <Select onValueChange={field.onChange} defaultValue={field.value}>
+                                                    <FormControl>
+                                                        <SelectTrigger>
+                                                            <SelectValue placeholder="Select" />
+                                                        </SelectTrigger>
+                                                    </FormControl>
                                                     <SelectContent>
-                                                        {oilData.map(p => (
-                                                            <SelectItem key={p.id} value={p.id}>{p.brand} - {p.name}</SelectItem>
+                                                        {customerData.map(c => (
+                                                            <SelectItem key={c.id} value={c.name}>{c.name}</SelectItem>
                                                         ))}
                                                     </SelectContent>
                                                 </Select>
@@ -489,531 +730,302 @@ function ShiftFormContents() {
                                     />
                                     <FormField
                                         control={control}
-                                        name={`oilSales.${index}.quantity`}
+                                        name={`creditSales.${index}.vehicleNumber`}
+                                        render={({ field }) => (
+                                            <FormItem>
+                                                <FormLabel>Vehicle No.</FormLabel>
+                                                <FormControl><Input placeholder="e.g., MH01AB1234" {...field} /></FormControl>
+                                                <FormMessage />
+                                            </FormItem>
+                                        )}
+                                    />
+                                    <FormField
+                                        control={control}
+                                        name={`creditSales.${index}.fuelType`}
                                         render={({ field: formField }) => (
                                             <FormItem>
-                                                <FormLabel>Qty</FormLabel>
-                                                <FormControl><Input type="number" {...formField} onChange={(e) => {
-                                                    const qty = parseInt(e.target.value, 10);
-                                                    const rate = getValues(`oilSales.${index}.rate`) || 0;
-                                                    setValue(`oilSales.${index}.amount`, qty * rate);
-                                                    formField.onChange(e);
-                                                }} /></FormControl>
+                                                <FormLabel>Fuel Type</FormLabel>
+                                                <Select onValueChange={(value) => {
+                                                    const qty = getValues(`creditSales.${index}.quantity`) || 0;
+                                                    const rate = value === 'Petrol' ? rates.petrol : rates.diesel;
+                                                    setValue(`creditSales.${index}.amount`, qty * rate);
+                                                    formField.onChange(value);
+                                                }} defaultValue={formField.value}>
+                                                    <FormControl><SelectTrigger><SelectValue placeholder="Select Fuel" /></SelectTrigger></FormControl>
+                                                    <SelectContent>
+                                                        <SelectItem value="Petrol">Petrol</SelectItem>
+                                                        <SelectItem value="Diesel">Diesel</SelectItem>
+                                                    </SelectContent>
+                                                </Select>
                                                 <FormMessage />
                                             </FormItem>
                                         )}
                                     />
                                     <FormField
                                         control={control}
-                                        name={`oilSales.${index}.paymentMode`}
-                                        render={({ field }) => (
+                                        name={`creditSales.${index}.quantity`}
+                                        render={({ field: formField }) => (
                                             <FormItem>
-                                                <FormLabel>Payment</FormLabel>
-                                                <Select onValueChange={field.onChange} defaultValue={field.value}>
-                                                    <FormControl><SelectTrigger><SelectValue placeholder="Mode" /></SelectTrigger></FormControl>
-                                                    <SelectContent>
-                                                        <SelectItem value="Cash">Cash</SelectItem>
-                                                        <SelectItem value="Credit">Credit</SelectItem>
-                                                    </SelectContent>
-                                                </Select>
-                                                <FormMessage />
-                                            </FormItem>
-                                        )}
-                                    />
-                                    <FormField
-                                        control={control}
-                                        name={`oilSales.${index}.customerName`}
-                                        render={({ field }) => (
-                                            <FormItem className={getValues(`oilSales.${index}.paymentMode`) !== 'Credit' ? 'hidden' : ''}>
-                                                <FormLabel>Customer</FormLabel>
-                                                 <Select onValueChange={field.onChange} defaultValue={field.value}>
-                                                    <FormControl><SelectTrigger><SelectValue placeholder="Select" /></SelectTrigger></FormControl>
-                                                    <SelectContent>
-                                                        {customerData.map(c => <SelectItem key={c.id} value={c.name}>{c.name}</SelectItem>)}
-                                                    </SelectContent>
-                                                </Select>
+                                                <FormLabel>Quantity (L)</FormLabel>
+                                                <FormControl>
+                                                    <Input type="number" placeholder="0.00" {...formField} onChange={(e) => {
+                                                        const qty = parseFloat(e.target.value) || 0;
+                                                        const fuelType = getValues(`creditSales.${index}.fuelType`);
+                                                        if (fuelType) {
+                                                            const rate = fuelType === 'Petrol' ? rates.petrol : rates.diesel;
+                                                            setValue(`creditSales.${index}.amount`, qty * rate);
+                                                        }
+                                                        formField.onChange(e);
+                                                    }} />
+                                                </FormControl>
                                                 <FormMessage />
                                             </FormItem>
                                         )}
                                     />
                                     <div className="flex items-end gap-2">
-                                        <FormField
-                                            control={control}
-                                            name={`oilSales.${index}.amount`}
-                                            render={({ field }) => (
-                                                <FormItem className="flex-1">
-                                                    <FormLabel>Amount</FormLabel>
-                                                    <FormControl><Input type="number" {...field} disabled /></FormControl>
-                                                    <FormMessage />
-                                                </FormItem>
-                                            )}
-                                        />
-                                        <Button type="button" variant="destructive" size="icon" onClick={() => removeOil(index)}>
+                                    <FormField
+                                        control={control}
+                                        name={`creditSales.${index}.amount`}
+                                        render={({ field }) => (
+                                            <FormItem className="flex-1">
+                                                <FormLabel>Amount</FormLabel>
+                                                <FormControl><Input type="number" placeholder="0.00" {...field} readOnly /></FormControl>
+                                                <FormMessage />
+                                            </FormItem>
+                                        )}
+                                    />
+                                        <Button type="button" variant="destructive" size="icon" onClick={() => removeCredit(index)}>
                                             <Trash2 className="h-4 w-4" />
                                         </Button>
                                     </div>
                                 </div>
-                            )
-                        })}
-                    </div>
-                     <Button 
-                        type="button" 
-                        variant="outline" 
-                        size="sm" 
-                        className="mt-4"
-                        onClick={() => appendOil({ productId: '', quantity: 1, rate: 0, amount: 0, paymentMode: 'Cash' })}
-                    >
-                        <PlusCircle className="mr-2 h-4 w-4" /> Add Oil Sale
-                    </Button>
-                </CardContent>
-            </Card>
-            
-             <Card>
-                <CardHeader>
-                    <CardTitle>Deposits</CardTitle>
-                    <CardDescription>Log any cash deposits made by customers during the shift.</CardDescription>
-                </CardHeader>
-                <CardContent>
-                     <div className="space-y-4">
-                        {depositFields.map((field, index) => (
-                             <div key={field.id} className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                                <FormField
-                                    control={control}
-                                    name={`deposits.${index}.customerName`}
-                                    render={({ field }) => (
-                                        <FormItem className="sm:col-span-2">
-                                            <FormLabel>Deposited By (Customer Name)</FormLabel>
-                                            <FormControl><Input placeholder="e.g., John Doe" {...field} /></FormControl>
-                                            <FormMessage />
-                                        </FormItem>
-                                    )}
-                                />
-                                <div className="flex items-end gap-2">
-                                <FormField
-                                    control={control}
-                                    name={`deposits.${index}.amount`}
-                                    render={({ field }) => (
-                                        <FormItem className="flex-1">
-                                            <FormLabel>Amount</FormLabel>
-                                            <FormControl><Input type="number" placeholder="0.00" {...field} /></FormControl>
-                                            <FormMessage />
-                                        </FormItem>
-                                    )}
-                                />
-                                    <Button type="button" variant="destructive" size="icon" onClick={() => removeDeposit(index)}>
-                                        <Trash2 className="h-4 w-4" />
-                                    </Button>
-                                </div>
-                            </div>
-                        ))}
-                    </div>
-                    <Button 
-                        type="button" 
-                        variant="outline" 
-                        size="sm" 
-                        className="mt-4"
-                        onClick={() => appendDeposit({ customerName: '', amount: 0 })}
-                    >
-                        <PlusCircle className="mr-2 h-4 w-4" /> Add Deposit
-                    </Button>
-                </CardContent>
-            </Card>
-
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                            ))}
+                        </div>
+                        <Button 
+                            type="button" 
+                            variant="outline" 
+                            size="sm" 
+                            className="mt-4"
+                            onClick={() => appendCredit({ billNumber: '', customerName: '', vehicleNumber: '', fuelType: 'Petrol', quantity: 0, amount: 0 })}
+                        >
+                            <PlusCircle className="mr-2 h-4 w-4" /> Add Credit Sale
+                        </Button>
+                    </CardContent>
+                </Card>
                 <Card>
                     <CardHeader>
-                        <CardTitle>Other Collections</CardTitle>
-                        <CardDescription>Enter amounts for non-cash payments like Card and UPI.</CardDescription>
+                        <CardTitle>Expenses</CardTitle>
+                        <CardDescription>Log any expenses paid out during your shift.</CardDescription>
                     </CardHeader>
-                    <CardContent className="space-y-4">
-                        <FormField control={control} name="card" render={({ field }) => (
-                            <FormItem><FormLabel>Card Collected</FormLabel><FormControl><Input type="number" placeholder="0.00" {...field} /></FormControl><FormMessage /></FormItem>
-                        )} />
-                        <FormField control={control} name="upi" render={({ field }) => (
-                             <FormItem><FormLabel>UPI Collected</FormLabel><FormControl><Input type="number" placeholder="0.00" {...field} /></FormControl><FormMessage /></FormItem>
-                        )} />
+                    <CardContent>
+                        <div className="space-y-4">
+                            {expenseFields.map((field, index) => (
+                                <div key={field.id} className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                                    <FormField
+                                        control={control}
+                                        name={`expenses.${index}.description`}
+                                        render={({ field }) => (
+                                            <FormItem className="sm:col-span-2">
+                                                <FormLabel>Description</FormLabel>
+                                                <FormControl><Input placeholder="e.g., Office supplies" {...field} /></FormControl>
+                                                <FormMessage />
+                                            </FormItem>
+                                        )}
+                                    />
+                                    <div className="flex items-end gap-2">
+                                    <FormField
+                                        control={control}
+                                        name={`expenses.${index}.amount`}
+                                        render={({ field }) => (
+                                            <FormItem className="flex-1">
+                                                <FormLabel>Amount</FormLabel>
+                                                <FormControl><Input type="number" placeholder="0.00" {...field} /></FormControl>
+                                                <FormMessage />
+                                            </FormItem>
+                                        )}
+                                    />
+                                        <Button type="button" variant="destructive" size="icon" onClick={() => removeExpense(index)}>
+                                            <Trash2 className="h-4 w-4" />
+                                        </Button>
+                                    </div>
+                                </div>
+                            ))}
+                        </div>
+                        <Button 
+                            type="button" 
+                            variant="outline" 
+                            size="sm" 
+                            className="mt-4"
+                            onClick={() => appendExpense({ description: '', amount: 0 })}
+                        >
+                            <PlusCircle className="mr-2 h-4 w-4" /> Add Expense
+                        </Button>
+                    </CardContent>
+                </Card>
+                <Card>
+                    <CardHeader>
+                        <CardTitle>Payments</CardTitle>
+                        <CardDescription>Log other payments made during the shift.</CardDescription>
+                    </CardHeader>
+                    <CardContent>
+                        <Label>Other Payments (Outflow)</Label>
+                        <div className="space-y-4 mt-2">
+                            {paymentFields.map((field, index) => (
+                                <div key={field.id} className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                                    <FormField
+                                        control={control}
+                                        name={`payments.${index}.description`}
+                                        render={({ field }) => (
+                                            <FormItem className="sm:col-span-2">
+                                                <FormLabel className="sr-only">Description</FormLabel>
+                                                <FormControl><Input placeholder="e.g., Supplier payment" {...field} /></FormControl>
+                                                <FormMessage />
+                                            </FormItem>
+                                        )}
+                                    />
+                                    <div className="flex items-end gap-2">
+                                    <FormField
+                                        control={control}
+                                        name={`payments.${index}.amount`}
+                                        render={({ field }) => (
+                                            <FormItem className="flex-1">
+                                                <FormLabel className="sr-only">Amount</FormLabel>
+                                                <FormControl><Input type="number" placeholder="0.00" {...field} /></FormControl>
+                                                <FormMessage />
+                                            </FormItem>
+                                        )}
+                                    />
+                                        <Button type="button" variant="destructive" size="icon" onClick={() => removePayment(index)}>
+                                            <Trash2 className="h-4 w-4" />
+                                        </Button>
+                                    </div>
+                                </div>
+                            ))}
+                        </div>
+                        <Button 
+                            type="button" 
+                            variant="outline" 
+                            size="sm" 
+                            className="mt-4"
+                            onClick={() => appendPayment({ description: '', amount: 0 })}
+                        >
+                            <PlusCircle className="mr-2 h-4 w-4" /> Add Payment
+                        </Button>
                     </CardContent>
                 </Card>
 
-                <Card>
+            </div>
+            <div className="space-y-6">
+                <Card className="sticky top-20">
                     <CardHeader>
-                        <CardTitle>Cash Details</CardTitle>
-                        <CardDescription>Enter the count of each note denomination.</CardDescription>
+                        <CardTitle>Shift Summary</CardTitle>
+                        <CardDescription>A real-time summary of this shift's performance.</CardDescription>
                     </CardHeader>
-                    <CardContent className="space-y-2">
-                        <div className="grid grid-cols-2 gap-4">
-                            <FormField control={control} name="notes.n2000" render={({ field }) => (
-                                <FormItem><FormLabel>₹2000</FormLabel><FormControl><Input type="number" placeholder="0" {...field} /></FormControl></FormItem>
-                            )} />
-                            <FormField control={control} name="notes.n500" render={({ field }) => (
-                                <FormItem><FormLabel>₹500</FormLabel><FormControl><Input type="number" placeholder="0" {...field} /></FormControl></FormItem>
-                            )} />
-                             <FormField control={control} name="notes.n200" render={({ field }) => (
-                                <FormItem><FormLabel>₹200</FormLabel><FormControl><Input type="number" placeholder="0" {...field} /></FormControl></FormItem>
-                            )} />
-                            <FormField control={control} name="notes.n100" render={({ field }) => (
-                                <FormItem><FormLabel>₹100</FormLabel><FormControl><Input type="number" placeholder="0" {...field} /></FormControl></FormItem>
-                            )} />
-                            <FormField control={control} name="notes.n50" render={({ field }) => (
-                                <FormItem><FormLabel>₹50</FormLabel><FormControl><Input type="number" placeholder="0" {...field} /></FormControl></FormItem>
-                            )} />
-                            <FormField control={control} name="notes.n20" render={({ field }) => (
-                                <FormItem><FormLabel>₹20</FormLabel><FormControl><Input type="number" placeholder="0" {...field} /></FormControl></FormItem>
-                            )} />
-                             <FormField control={control} name="notes.n10" render={({ field }) => (
-                                <FormItem><FormLabel>₹10</FormLabel><FormControl><Input type="number" placeholder="0" {...field} /></FormControl></FormItem>
-                            )} />
-                            <FormField control={control} name="notes.coins" render={({ field }) => (
-                                <FormItem><FormLabel>Coins</FormLabel><FormControl><Input type="number" placeholder="0.00" {...field} /></FormControl></FormItem>
-                            )} />
+                    <CardContent className="space-y-2 text-sm">
+                        <div className="flex justify-between font-semibold">
+                            <span>Total Litres Sold</span>
+                            <span></span>
                         </div>
-                        <div className="flex justify-between items-center pt-2">
-                            <span className="text-muted-foreground text-sm">Total Cash</span>
-                            <span className="font-bold">₹{actualCash.toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</span>
+                        <div className="pl-4 border-l-2 border-dashed">
+                            <div className="flex justify-between">
+                                <span className="text-muted-foreground">Petrol</span>
+                                <span className="font-medium">{petrolLitres.toFixed(2)} L</span>
+                            </div>
+                            <div className="flex justify-between">
+                                <span className="text-muted-foreground">Diesel</span>
+                                <span className="font-medium">{dieselLitres.toFixed(2)} L</span>
+                            </div>
                         </div>
+
+                        <Separator className="my-2" />
+
+                        <div className="flex justify-between font-semibold text-base">
+                            <span>Total Sales</span>
+                            <span>₹{totalSales.toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</span>
+                        </div>
+                        <div className="pl-4 border-l-2 border-dashed">
+                            <div className="flex justify-between">
+                                <span className="text-muted-foreground">Petrol Sales</span>
+                                <span className="font-medium">₹{petrolAmount.toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</span>
+                            </div>
+                            <div className="flex justify-between">
+                                <span className="text-muted-foreground">Diesel Sales</span>
+                                <span className="font-medium">₹{dieselAmount.toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</span>
+                            </div>
+                            <div className="flex justify-between">
+                                <span className="text-muted-foreground">Oil Sales (Cash)</span>
+                                <span className="font-medium">₹{oilCashSales.toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</span>
+                            </div>
+                            <div className="flex justify-between">
+                                <span className="text-muted-foreground">Testing</span>
+                                <span className="font-medium text-red-500">- ₹{totalTestingValue.toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</span>
+                            </div>
+                        </div>
+                        
+                        <Separator className="my-2" />
+
+                        <div className="flex justify-between">
+                            <span className="text-muted-foreground">Cash Deposit</span>
+                            <span className="font-medium text-green-500">+ ₹{cashDeposit.toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</span>
+                        </div>
+
+                        <Separator className="my-2" />
+
+                        <div className="flex justify-between font-semibold text-base">
+                            <span>Gross Receivable</span>
+                            <span>₹{grossReceivable.toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</span>
+                        </div>
+
+                        <Separator className="my-2" />
+                        
+                        <div className="flex justify-between">
+                            <span className="text-muted-foreground">Card Sales</span>
+                            <span className="font-medium text-red-500">- ₹{cardAmount.toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</span>
+                        </div>
+                        <div className="flex justify-between">
+                            <span className="text-muted-foreground">UPI Sales</span>
+                            <span className="font-medium text-red-500">- ₹{upiAmount.toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</span>
+                        </div>
+                        <div className="flex justify-between">
+                            <span className="text-muted-foreground">Credit Sales</span>
+                            <span className="font-medium text-red-500">- ₹{totalCredit.toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</span>
+                        </div>
+                        <div className="flex justify-between">
+                            <span className="text-muted-foreground">Expenses</span>
+                            <span className="font-medium text-red-500">- ₹{totalExpenses.toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</span>
+                        </div>
+                        <div className="flex justify-between">
+                            <span className="text-muted-foreground">Payments</span>
+                            <span className="font-medium text-red-500">- ₹{totalPayments.toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</span>
+                        </div>
+                        
+                        <Separator className="my-2" />
+
+                        <div className="flex justify-between font-medium text-base">
+                            <span>Expected Cash</span>
+                            <span>₹{expectedCash.toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</span>
+                        </div>
+                        <div className="flex justify-between">
+                            <span className="text-muted-foreground">Actual Cash Counted</span>
+                            <span>₹{actualCash.toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</span>
+                        </div>
+
+                        <Separator className="my-2" />
+
+                        <div className="flex justify-between font-bold text-lg">
+                            <span className={cn(difference < 0 && "text-red-500", difference > 0 && "text-green-500")}>
+                            {difference === 0 ? "Difference" : difference > 0 ? "Excess" : "Short"}
+                            </span>
+                            <span className={cn(difference < 0 && "text-red-500", difference > 0 && "text-green-500")}>
+                            ₹{Math.abs(difference).toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2})}
+                            </span>
+                        </div>
+
                     </CardContent>
                 </Card>
             </div>
-            
-             <Card>
-                <CardHeader>
-                    <CardTitle>Fuel Credit Sales</CardTitle>
-                    <CardDescription>Log any fuel sales made on credit during your shift.</CardDescription>
-                </CardHeader>
-                <CardContent>
-                    <div className="space-y-4">
-                        {creditFields.map((field, index) => (
-                             <div key={field.id} className="grid grid-cols-1 sm:grid-cols-6 gap-4 p-4 border rounded-lg">
-                                <FormField
-                                    control={control}
-                                    name={`creditSales.${index}.billNumber`}
-                                    render={({ field }) => (
-                                        <FormItem>
-                                            <FormLabel>Bill No.</FormLabel>
-                                            <FormControl><Input placeholder="e.g., #12345" {...field} /></FormControl>
-                                            <FormMessage />
-                                        </FormItem>
-                                    )}
-                                />
-                                 <FormField
-                                    control={control}
-                                    name={`creditSales.${index}.customerName`}
-                                    render={({ field }) => (
-                                        <FormItem>
-                                            <FormLabel>Customer</FormLabel>
-                                            <Select onValueChange={field.onChange} defaultValue={field.value}>
-                                                <FormControl>
-                                                    <SelectTrigger>
-                                                        <SelectValue placeholder="Select" />
-                                                    </SelectTrigger>
-                                                </FormControl>
-                                                <SelectContent>
-                                                    {customerData.map(c => (
-                                                        <SelectItem key={c.id} value={c.name}>{c.name}</SelectItem>
-                                                    ))}
-                                                </SelectContent>
-                                            </Select>
-                                            <FormMessage />
-                                        </FormItem>
-                                    )}
-                                />
-                                <FormField
-                                    control={control}
-                                    name={`creditSales.${index}.vehicleNumber`}
-                                    render={({ field }) => (
-                                        <FormItem>
-                                            <FormLabel>Vehicle No.</FormLabel>
-                                            <FormControl><Input placeholder="e.g., MH01AB1234" {...field} /></FormControl>
-                                            <FormMessage />
-                                        </FormItem>
-                                    )}
-                                />
-                                <FormField
-                                    control={control}
-                                    name={`creditSales.${index}.fuelType`}
-                                    render={({ field: formField }) => (
-                                        <FormItem>
-                                            <FormLabel>Fuel Type</FormLabel>
-                                            <Select onValueChange={(value) => {
-                                                const qty = getValues(`creditSales.${index}.quantity`) || 0;
-                                                const rate = value === 'Petrol' ? rates.petrol : rates.diesel;
-                                                setValue(`creditSales.${index}.amount`, qty * rate);
-                                                formField.onChange(value);
-                                            }} defaultValue={formField.value}>
-                                                <FormControl><SelectTrigger><SelectValue placeholder="Select Fuel" /></SelectTrigger></FormControl>
-                                                <SelectContent>
-                                                    <SelectItem value="Petrol">Petrol</SelectItem>
-                                                    <SelectItem value="Diesel">Diesel</SelectItem>
-                                                </SelectContent>
-                                            </Select>
-                                            <FormMessage />
-                                        </FormItem>
-                                    )}
-                                />
-                                 <FormField
-                                    control={control}
-                                    name={`creditSales.${index}.quantity`}
-                                    render={({ field: formField }) => (
-                                        <FormItem>
-                                            <FormLabel>Quantity (L)</FormLabel>
-                                            <FormControl>
-                                                <Input type="number" placeholder="0.00" {...formField} onChange={(e) => {
-                                                    const qty = parseFloat(e.target.value) || 0;
-                                                    const fuelType = getValues(`creditSales.${index}.fuelType`);
-                                                    if (fuelType) {
-                                                        const rate = fuelType === 'Petrol' ? rates.petrol : rates.diesel;
-                                                        setValue(`creditSales.${index}.amount`, qty * rate);
-                                                    }
-                                                    formField.onChange(e);
-                                                }} />
-                                            </FormControl>
-                                            <FormMessage />
-                                        </FormItem>
-                                    )}
-                                />
-                                <div className="flex items-end gap-2">
-                                <FormField
-                                    control={control}
-                                    name={`creditSales.${index}.amount`}
-                                    render={({ field }) => (
-                                        <FormItem className="flex-1">
-                                            <FormLabel>Amount</FormLabel>
-                                            <FormControl><Input type="number" placeholder="0.00" {...field} readOnly /></FormControl>
-                                            <FormMessage />
-                                        </FormItem>
-                                    )}
-                                />
-                                    <Button type="button" variant="destructive" size="icon" onClick={() => removeCredit(index)}>
-                                        <Trash2 className="h-4 w-4" />
-                                    </Button>
-                                </div>
-                            </div>
-                        ))}
-                    </div>
-                    <Button 
-                        type="button" 
-                        variant="outline" 
-                        size="sm" 
-                        className="mt-4"
-                        onClick={() => appendCredit({ billNumber: '', customerName: '', vehicleNumber: '', fuelType: 'Petrol', quantity: 0, amount: 0 })}
-                    >
-                        <PlusCircle className="mr-2 h-4 w-4" /> Add Credit Sale
-                    </Button>
-                </CardContent>
-            </Card>
-             <Card>
-                <CardHeader>
-                    <CardTitle>Expenses</CardTitle>
-                    <CardDescription>Log any expenses paid out during your shift.</CardDescription>
-                </CardHeader>
-                <CardContent>
-                    <div className="space-y-4">
-                        {expenseFields.map((field, index) => (
-                             <div key={field.id} className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                                <FormField
-                                    control={control}
-                                    name={`expenses.${index}.description`}
-                                    render={({ field }) => (
-                                        <FormItem className="sm:col-span-2">
-                                            <FormLabel>Description</FormLabel>
-                                            <FormControl><Input placeholder="e.g., Office supplies" {...field} /></FormControl>
-                                            <FormMessage />
-                                        </FormItem>
-                                    )}
-                                />
-                                <div className="flex items-end gap-2">
-                                <FormField
-                                    control={control}
-                                    name={`expenses.${index}.amount`}
-                                    render={({ field }) => (
-                                        <FormItem className="flex-1">
-                                            <FormLabel>Amount</FormLabel>
-                                            <FormControl><Input type="number" placeholder="0.00" {...field} /></FormControl>
-                                            <FormMessage />
-                                        </FormItem>
-                                    )}
-                                />
-                                    <Button type="button" variant="destructive" size="icon" onClick={() => removeExpense(index)}>
-                                        <Trash2 className="h-4 w-4" />
-                                    </Button>
-                                </div>
-                            </div>
-                        ))}
-                    </div>
-                    <Button 
-                        type="button" 
-                        variant="outline" 
-                        size="sm" 
-                        className="mt-4"
-                        onClick={() => appendExpense({ description: '', amount: 0 })}
-                    >
-                        <PlusCircle className="mr-2 h-4 w-4" /> Add Expense
-                    </Button>
-                </CardContent>
-            </Card>
-            <Card>
-                <CardHeader>
-                    <CardTitle>Payments</CardTitle>
-                    <CardDescription>Log other payments made during the shift.</CardDescription>
-                </CardHeader>
-                <CardContent>
-                    <Label>Other Payments (Outflow)</Label>
-                    <div className="space-y-4 mt-2">
-                        {paymentFields.map((field, index) => (
-                             <div key={field.id} className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                                <FormField
-                                    control={control}
-                                    name={`payments.${index}.description`}
-                                    render={({ field }) => (
-                                        <FormItem className="sm:col-span-2">
-                                            <FormLabel className="sr-only">Description</FormLabel>
-                                            <FormControl><Input placeholder="e.g., Supplier payment" {...field} /></FormControl>
-                                            <FormMessage />
-                                        </FormItem>
-                                    )}
-                                />
-                                <div className="flex items-end gap-2">
-                                <FormField
-                                    control={control}
-                                    name={`payments.${index}.amount`}
-                                    render={({ field }) => (
-                                        <FormItem className="flex-1">
-                                            <FormLabel className="sr-only">Amount</FormLabel>
-                                            <FormControl><Input type="number" placeholder="0.00" {...field} /></FormControl>
-                                            <FormMessage />
-                                        </FormItem>
-                                    )}
-                                />
-                                    <Button type="button" variant="destructive" size="icon" onClick={() => removePayment(index)}>
-                                        <Trash2 className="h-4 w-4" />
-                                    </Button>
-                                </div>
-                            </div>
-                        ))}
-                    </div>
-                    <Button 
-                        type="button" 
-                        variant="outline" 
-                        size="sm" 
-                        className="mt-4"
-                        onClick={() => appendPayment({ description: '', amount: 0 })}
-                    >
-                        <PlusCircle className="mr-2 h-4 w-4" /> Add Payment
-                    </Button>
-                </CardContent>
-            </Card>
-
-          </div>
-          <div className="space-y-6">
-            <Card className="sticky top-20">
-                <CardHeader>
-                    <CardTitle>Shift Summary</CardTitle>
-                    <CardDescription>A real-time summary of this shift's performance.</CardDescription>
-                </CardHeader>
-                <CardContent className="space-y-2 text-sm">
-                    <div className="flex justify-between font-semibold">
-                        <span>Total Litres Sold</span>
-                        <span></span>
-                    </div>
-                    <div className="pl-4 border-l-2 border-dashed">
-                        <div className="flex justify-between">
-                            <span className="text-muted-foreground">Petrol</span>
-                            <span className="font-medium">{petrolLitres.toFixed(2)} L</span>
-                        </div>
-                        <div className="flex justify-between">
-                            <span className="text-muted-foreground">Diesel</span>
-                            <span className="font-medium">{dieselLitres.toFixed(2)} L</span>
-                        </div>
-                    </div>
-
-                    <Separator className="my-2" />
-
-                    <div className="flex justify-between font-semibold text-base">
-                        <span>Total Sales</span>
-                        <span>₹{totalSales.toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</span>
-                    </div>
-                    <div className="pl-4 border-l-2 border-dashed">
-                        <div className="flex justify-between">
-                            <span className="text-muted-foreground">Petrol Sales</span>
-                            <span className="font-medium">₹{petrolAmount.toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</span>
-                        </div>
-                        <div className="flex justify-between">
-                            <span className="text-muted-foreground">Diesel Sales</span>
-                            <span className="font-medium">₹{dieselAmount.toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</span>
-                        </div>
-                        <div className="flex justify-between">
-                            <span className="text-muted-foreground">Oil Sales (Cash)</span>
-                            <span className="font-medium">₹{oilCashSales.toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</span>
-                        </div>
-                         <div className="flex justify-between">
-                            <span className="text-muted-foreground">Testing</span>
-                            <span className="font-medium text-red-500">- ₹{totalTestingValue.toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</span>
-                        </div>
-                    </div>
-                    
-                    <Separator className="my-2" />
-
-                    <div className="flex justify-between">
-                        <span className="text-muted-foreground">Cash Deposit</span>
-                        <span className="font-medium text-green-500">+ ₹{cashDeposit.toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</span>
-                    </div>
-
-                    <Separator className="my-2" />
-
-                    <div className="flex justify-between font-semibold text-base">
-                        <span>Gross Receivable</span>
-                        <span>₹{grossReceivable.toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</span>
-                    </div>
-
-                    <Separator className="my-2" />
-                    
-                    <div className="flex justify-between">
-                        <span className="text-muted-foreground">Card Sales</span>
-                        <span className="font-medium text-red-500">- ₹{cardAmount.toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</span>
-                    </div>
-                     <div className="flex justify-between">
-                        <span className="text-muted-foreground">UPI Sales</span>
-                        <span className="font-medium text-red-500">- ₹{upiAmount.toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</span>
-                    </div>
-                     <div className="flex justify-between">
-                        <span className="text-muted-foreground">Credit Sales</span>
-                        <span className="font-medium text-red-500">- ₹{totalCredit.toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</span>
-                    </div>
-                     <div className="flex justify-between">
-                        <span className="text-muted-foreground">Expenses</span>
-                        <span className="font-medium text-red-500">- ₹{totalExpenses.toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</span>
-                    </div>
-                     <div className="flex justify-between">
-                        <span className="text-muted-foreground">Payments</span>
-                        <span className="font-medium text-red-500">- ₹{totalPayments.toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</span>
-                    </div>
-                    
-                    <Separator className="my-2" />
-
-                     <div className="flex justify-between font-medium text-base">
-                        <span>Expected Cash</span>
-                        <span>₹{expectedCash.toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</span>
-                    </div>
-                     <div className="flex justify-between">
-                        <span className="text-muted-foreground">Actual Cash Counted</span>
-                        <span>₹{actualCash.toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</span>
-                    </div>
-
-                    <Separator className="my-2" />
-
-                    <div className="flex justify-between font-bold text-lg">
-                        <span className={cn(difference < 0 && "text-red-500", difference > 0 && "text-green-500")}>
-                           {difference === 0 ? "Difference" : difference > 0 ? "Excess" : "Short"}
-                        </span>
-                        <span className={cn(difference < 0 && "text-red-500", difference > 0 && "text-green-500")}>
-                           ₹{Math.abs(difference).toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2})}
-                        </span>
-                    </div>
-
-                </CardContent>
-            </Card>
-          </div>
-        </div>
+            </div>
+        </>
     )
 }
 
