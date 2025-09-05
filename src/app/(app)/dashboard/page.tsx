@@ -132,9 +132,20 @@ export default function DashboardPage() {
             const closingStock = initialStock + totalPurchased - totalSold;
             
             const todayStr = format(new Date(), 'yyyy-MM-dd');
-            const todayDailyStock = dailyStocks.find(ds => format(ds.date, 'yyyy-MM-dd') === todayStr);
+            const sortedDailyStocks = dailyStocks.sort((a,b) => b.date.getTime() - a.date.getTime());
+            const latestDailyStock = sortedDailyStocks[0];
 
-            const openingStockToday = todayDailyStock?.[fuelType.toLowerCase() as 'petrol' | 'diesel'].stock || (closingStock - totalPurchased + totalSold);
+            let openingStockToday = 0;
+            if (latestDailyStock) {
+                const latestDateStr = format(latestDailyStock.date, 'yyyy-MM-dd');
+                if (latestDateStr === todayStr) {
+                    openingStockToday = latestDailyStock[fuelType.toLowerCase() as 'petrol' | 'diesel'].stock;
+                } else {
+                    openingStockToday = closingStock; // Fallback to all-time closing if no stock for today
+                }
+            } else {
+                 openingStockToday = closingStock; // Fallback if no daily stock entries exist at all
+            }
 
 
             return {
@@ -326,3 +337,5 @@ export default function DashboardPage() {
     </div>
   )
 }
+
+    
