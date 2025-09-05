@@ -60,8 +60,9 @@ const creditSaleSchema = z.object({
     billNumber: z.string().min(1, "Bill No. is required."),
     customerName: z.string().min(1, "Customer is required."),
     vehicleNumber: z.string().optional(),
-    quantity: z.coerce.number().optional(),
-    amount: z.coerce.number().min(1, "Amount must be > 0."),
+    fuelType: z.enum(["Petrol", "Diesel"], { required_error: "Fuel type is required." }),
+    quantity: z.coerce.number().optional().default(0),
+    amount: z.coerce.number().min(0),
     isOilSale: z.boolean().optional().default(false),
 });
 
@@ -473,7 +474,7 @@ function ShiftFormContents() {
             <Card>
                 <CardHeader>
                     <CardTitle>Deposits</CardTitle>
-                    <CardDescription>Log any cash deposits made during the shift.</CardDescription>
+                    <CardDescription>Log any cash deposits made by customers during the shift.</CardDescription>
                 </CardHeader>
                 <CardContent>
                      <div className="space-y-4">
@@ -585,7 +586,7 @@ function ShiftFormContents() {
                 <CardContent>
                     <div className="space-y-4">
                         {creditFields.map((field, index) => (
-                             <div key={field.id} className="grid grid-cols-1 sm:grid-cols-5 gap-4 p-4 border rounded-lg">
+                             <div key={field.id} className="grid grid-cols-1 sm:grid-cols-6 gap-4 p-4 border rounded-lg">
                                 <FormField
                                     control={control}
                                     name={`creditSales.${index}.billNumber`}
@@ -632,11 +633,43 @@ function ShiftFormContents() {
                                 />
                                 <FormField
                                     control={control}
+                                    name={`creditSales.${index}.fuelType`}
+                                    render={({ field: formField }) => (
+                                        <FormItem>
+                                            <FormLabel>Fuel Type</FormLabel>
+                                            <Select onValueChange={(value) => {
+                                                const qty = getValues(`creditSales.${index}.quantity`) || 0;
+                                                const rate = value === 'Petrol' ? rates.petrol : rates.diesel;
+                                                setValue(`creditSales.${index}.amount`, qty * rate);
+                                                formField.onChange(value);
+                                            }} defaultValue={formField.value}>
+                                                <FormControl><SelectTrigger><SelectValue placeholder="Select Fuel" /></SelectTrigger></FormControl>
+                                                <SelectContent>
+                                                    <SelectItem value="Petrol">Petrol</SelectItem>
+                                                    <SelectItem value="Diesel">Diesel</SelectItem>
+                                                </SelectContent>
+                                            </Select>
+                                            <FormMessage />
+                                        </FormItem>
+                                    )}
+                                />
+                                 <FormField
+                                    control={control}
                                     name={`creditSales.${index}.quantity`}
-                                    render={({ field }) => (
+                                    render={({ field: formField }) => (
                                         <FormItem>
                                             <FormLabel>Quantity (L)</FormLabel>
-                                            <FormControl><Input type="number" placeholder="0.00" {...field} /></FormControl>
+                                            <FormControl>
+                                                <Input type="number" placeholder="0.00" {...formField} onChange={(e) => {
+                                                    const qty = parseFloat(e.target.value) || 0;
+                                                    const fuelType = getValues(`creditSales.${index}.fuelType`);
+                                                    if (fuelType) {
+                                                        const rate = fuelType === 'Petrol' ? rates.petrol : rates.diesel;
+                                                        setValue(`creditSales.${index}.amount`, qty * rate);
+                                                    }
+                                                    formField.onChange(e);
+                                                }} />
+                                            </FormControl>
                                             <FormMessage />
                                         </FormItem>
                                     )}
@@ -648,7 +681,7 @@ function ShiftFormContents() {
                                     render={({ field }) => (
                                         <FormItem className="flex-1">
                                             <FormLabel>Amount</FormLabel>
-                                            <FormControl><Input type="number" placeholder="0.00" {...field} /></FormControl>
+                                            <FormControl><Input type="number" placeholder="0.00" {...field} readOnly /></FormControl>
                                             <FormMessage />
                                         </FormItem>
                                     )}
@@ -665,7 +698,7 @@ function ShiftFormContents() {
                         variant="outline" 
                         size="sm" 
                         className="mt-4"
-                        onClick={() => appendCredit({ billNumber: '', customerName: '', vehicleNumber: '', quantity: 0, amount: 0 })}
+                        onClick={() => appendCredit({ billNumber: '', customerName: '', vehicleNumber: '', fuelType: 'Petrol', quantity: 0, amount: 0 })}
                     >
                         <PlusCircle className="mr-2 h-4 w-4" /> Add Credit Sale
                     </Button>
