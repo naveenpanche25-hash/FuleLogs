@@ -181,7 +181,12 @@ function ShiftFormContents() {
     const oilCashSales = React.useMemo(() => formValues.oilSales?.filter(s => s.paymentMode === 'Cash').reduce((acc, sale) => acc + (sale.amount || 0), 0) || 0, [formValues.oilSales]);
     const oilCreditSales = React.useMemo(() => formValues.oilSales?.filter(s => s.paymentMode === 'Credit').reduce((acc, sale) => acc + (sale.amount || 0), 0) || 0, [formValues.oilSales]);
     
-    const cashDeposit = React.useMemo(() => formValues.deposits?.reduce((acc, deposit) => acc + (deposit.amount || 0), 0) || 0, [formValues.deposits]);
+    const cashDeposit = React.useMemo(() => {
+        return formValues.deposits?.reduce((acc, deposit) => {
+            const amount = Number(deposit.amount) || 0;
+            return acc + amount;
+        }, 0) || 0;
+    }, [formValues.deposits]);
     
     const totalSales = petrolAmount + dieselAmount + oilCashSales;
     const grossReceivable = totalSales + cashDeposit;
@@ -956,3 +961,5 @@ export default function ShiftPage() {
     </Form>
   )
 }
+
+    
