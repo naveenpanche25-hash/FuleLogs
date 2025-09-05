@@ -19,10 +19,18 @@ import {
   TableRow,
 } from "@/components/ui/table"
 import { Progress } from "@/components/ui/progress"
-import { ShiftReport, Purchase } from "@/lib/data"
+import { ShiftReport, Purchase, DailyStock, addDailyStock, calculateVolumeFromDip } from "@/lib/data"
 import { DipChart } from "@/components/dip-chart"
 import { format } from "date-fns";
 import { useTanks } from "@/context/tanks-context";
+import { Label } from "@/components/ui/label";
+import { Input } from "@/components/ui/input";
+import { Button } from "@/components/ui/button";
+import { useToast } from "@/hooks/use-toast";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Calendar } from "@/components/ui/calendar";
+import { CalendarIcon } from "lucide-react";
+import { cn } from "@/lib/utils";
 
 type StockData = {
     fuelType: 'Petrol' | 'Diesel';
@@ -35,12 +43,25 @@ type StockData = {
 export default function StockPage() {
     const { tanks, loading } = useTanks();
     const [stockData, setStockData] = React.useState<StockData[]>([]);
+    const { toast } = useToast();
 
-    React.useEffect(() => {
+    // State for the new daily stock update form
+    const [dailyStockDate, setDailyStockDate] = React.useState<Date>(new Date());
+    const [petrolDip, setPetrolDip] = React.useState<number | undefined>();
+    const [dieselDip, setDieselDip] = React.useState<number | undefined>();
+
+    const petrolTank = tanks.petrol[0]; // Assuming one tank for simplicity
+    const dieselTank = tanks.diesel[0];
+
+    const petrolOpeningStock = petrolDip && petrolTank ? calculateVolumeFromDip(petrolDip, petrolTank) : 0;
+    const dieselOpeningStock = dieselDip && dieselTank ? calculateVolumeFromDip(dieselDip, dieselTank) : 0;
+
+    const calculateAllTimeStock = React.useCallback(() => {
         if (loading) return;
 
         const shiftReports: ShiftReport[] = JSON.parse(localStorage.getItem("fuellog_shiftReports") || "[]").map((r: any) => ({ ...r, date: new Date(r.date) }));
         const purchases: Purchase[] = JSON.parse(localStorage.getItem("fuellog_purchases") || "[]").map((p: any) => ({...p, loadingDate: new Date(p.loadingDate), unloadingDate: new Date(p.unloadingDate)}));
+        const dailyStocks: DailyStock[] = JSON.parse(localStorage.getItem("fuellog_dailyStocks") || "[]").map((d: any) => ({ ...d, date: new Date(d.date)}));
 
         const processStock = (fuelType: 'Petrol' | 'Diesel'): StockData => {
             const tankList = tanks[fuelType.toLowerCase() as 'petrol' | 'diesel'];
@@ -67,16 +88,10 @@ export default function StockPage() {
             const closingStock = initialStock + totalPurchased - totalSold;
             
             const todayStr = format(new Date(), 'yyyy-MM-dd');
-             const todayPurchased = purchases.filter(p => format(p.unloadingDate, 'yyyy-MM-dd') === todayStr && p.fuelType === fuelType).reduce((sum, p) => sum + p.quantity, 0);
-             const todaySold = shiftReports.filter(r => format(r.date, 'yyyy-MM-dd') === todayStr).reduce((acc, report) => {
-                 const salesInShift = report.nozzleReadings
-                    .filter(nr => nr.fuelType === fuelType)
-                    .reduce((sum, nr) => sum + (nr.closingReading - nr.openingReading), 0);
-                const testingInShift = report.testing?.[fuelType.toLowerCase() as 'petrol' | 'diesel'] || 0;
-                return acc + salesInShift + testingInShift;
-            }, 0);
+            const todayDailyStock = dailyStocks.find(ds => format(ds.date, 'yyyy-MM-dd') === todayStr);
 
-            const openingStockToday = closingStock - todayPurchased + todaySold;
+            const openingStockToday = todayDailyStock?.[fuelType.toLowerCase() as 'petrol' | 'diesel'].stock || (closingStock - totalPurchased + totalSold);
+
 
             return {
                 fuelType,
@@ -90,18 +105,85 @@ export default function StockPage() {
         setStockData([processStock('Petrol'), processStock('Diesel')]);
     }, [tanks, loading]);
 
-  const petrolStock = stockData.find(s => s.fuelType === 'Petrol');
-  const dieselStock = stockData.find(s => s.fuelType === 'Diesel');
+    React.useEffect(() => {
+        calculateAllTimeStock();
+    }, [calculateAllTimeStock]);
 
-  const petrolTank = tanks.petrol[0];
-  const dieselTank = tanks.diesel[0];
+    const handleUpdateDailyStock = (e: React.FormEvent) => {
+        e.preventDefault();
+        if (!dailyStockDate || (petrolDip === undefined && dieselDip === undefined)) {
+            toast({
+                title: "Missing Information",
+                description: "Please provide a date and at least one dip reading.",
+                variant: "destructive",
+            });
+            return;
+        }
 
-  if (loading || !petrolStock || !dieselStock) {
+        const newDailyStock: DailyStock = {
+            date: dailyStockDate,
+            petrol: { dip: petrolDip || 0, stock: petrolOpeningStock },
+            diesel: { dip: dieselDip || 0, stock: dieselOpeningStock },
+        };
+        addDailyStock(newDailyStock);
+        toast({
+            title: "Stock Updated",
+            description: `Opening stock for ${format(dailyStockDate, 'PPP')} has been recorded.`,
+        });
+        calculateAllTimeStock(); // Recalculate stock to reflect the new entry
+    }
+
+    const petrolStock = stockData.find(s => s.fuelType === 'Petrol');
+    const dieselStock = stockData.find(s => s.fuelType === 'Diesel');
+
+    if (loading || !petrolStock || !dieselStock) {
       return <div>Loading stock data...</div>
-  }
+    }
 
   return (
     <div className="space-y-6">
+       <Card>
+        <CardHeader>
+          <CardTitle>Update Daily Opening Stock</CardTitle>
+          <CardDescription>
+            Enter the opening dip readings for the selected date to calculate and save the opening stock.
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+            <form onSubmit={handleUpdateDailyStock} className="space-y-6">
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                    <div className="space-y-2">
+                         <Label>Date</Label>
+                         <Popover>
+                            <PopoverTrigger asChild>
+                                <Button
+                                variant={"outline"}
+                                className={cn("w-full justify-start text-left font-normal", !dailyStockDate && "text-muted-foreground")}>
+                                    <CalendarIcon className="mr-2 h-4 w-4" />
+                                    {dailyStockDate ? format(dailyStockDate, "PPP") : <span>Pick a date</span>}
+                                </Button>
+                            </PopoverTrigger>
+                            <PopoverContent className="w-auto p-0">
+                                <Calendar mode="single" selected={dailyStockDate} onSelect={(d) => setDailyStockDate(d!)} initialFocus />
+                            </PopoverContent>
+                        </Popover>
+                    </div>
+                    <div className="space-y-2">
+                        <Label htmlFor="petrol-dip">Petrol Dip (mm)</Label>
+                        <Input id="petrol-dip" type="number" placeholder="e.g., 1250" value={petrolDip} onChange={(e) => setPetrolDip(Number(e.target.value))} />
+                        <p className="text-sm text-muted-foreground">Opening Stock: {petrolOpeningStock.toFixed(2)} L</p>
+                    </div>
+                     <div className="space-y-2">
+                        <Label htmlFor="diesel-dip">Diesel Dip (mm)</Label>
+                        <Input id="diesel-dip" type="number" placeholder="e.g., 1800" value={dieselDip} onChange={(e) => setDieselDip(Number(e.target.value))} />
+                         <p className="text-sm text-muted-foreground">Opening Stock: {dieselOpeningStock.toFixed(2)} L</p>
+                    </div>
+                </div>
+                <Button type="submit">Update Opening Stock</Button>
+            </form>
+        </CardContent>
+       </Card>
+
       <Card>
         <CardHeader>
           <CardTitle>Tank Stock Levels</CardTitle>

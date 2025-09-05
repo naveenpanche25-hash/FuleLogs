@@ -127,10 +127,6 @@ const formSchema = z.object({
     n10: z.coerce.number().optional().default(0),
     coins: z.coerce.number().optional().default(0),
   }).optional(),
-  openingDip: z.object({
-      petrol: z.coerce.number().optional().default(0),
-      diesel: z.coerce.number().optional().default(0),
-  }).optional(),
 });
 
 
@@ -138,7 +134,6 @@ function ShiftFormContents() {
     const { control, setValue, trigger, getValues } = useFormContext<z.infer<typeof formSchema>>();
     const { user } = useAuth();
     const { rates } = useRates();
-    const { tanks } = useTanks();
     const isAdmin = user?.role === 'Admin';
     
     const { fields: nozzleFields, append: appendNozzle, remove: removeNozzle } = useFieldArray({
@@ -172,7 +167,6 @@ function ShiftFormContents() {
     });
 
     const formValues = useWatch({ control });
-    const isMorningShift = formValues.shift === "Morning";
 
     // --- CALCULATIONS ---
     const { petrolAmount, dieselAmount, petrolLitres, dieselLitres } = React.useMemo(() => {
@@ -234,20 +228,6 @@ function ShiftFormContents() {
     }, [notes]);
     
     const difference = actualCash - expectedCash;
-
-    const petrolOpeningStock = React.useMemo(() => {
-        const dip = formValues.openingDip?.petrol || 0;
-        const petrolTank = tanks.petrol[0]; // Assuming one petrol tank for now
-        if (!petrolTank) return 0;
-        return calculateVolumeFromDip(dip, petrolTank);
-    }, [formValues.openingDip?.petrol, tanks.petrol]);
-
-    const dieselOpeningStock = React.useMemo(() => {
-        const dip = formValues.openingDip?.diesel || 0;
-        const dieselTank = tanks.diesel[0]; // Assuming one diesel tank for now
-        if (!dieselTank) return 0;
-        return calculateVolumeFromDip(dip, dieselTank);
-    }, [formValues.openingDip?.diesel, tanks.diesel]);
 
 
     return (
@@ -349,51 +329,6 @@ function ShiftFormContents() {
                         />
                     </CardContent>
                 </Card>
-
-                {isMorningShift && (
-                    <Card>
-                        <CardHeader>
-                            <CardTitle>Opening Dip Reading</CardTitle>
-                            <CardDescription>Enter the morning opening dip reading in mm. Stock is calculated automatically.</CardDescription>
-                        </CardHeader>
-                        <CardContent className="grid grid-cols-1 sm:grid-cols-2 gap-6">
-                             <div className="space-y-4">
-                                <FormField
-                                    control={control}
-                                    name="openingDip.petrol"
-                                    render={({ field }) => (
-                                        <FormItem>
-                                            <FormLabel>Petrol Dip (mm)</FormLabel>
-                                            <FormControl><Input type="number" placeholder="e.g. 1250" {...field} /></FormControl>
-                                            <FormMessage />
-                                        </FormItem>
-                                    )}
-                                />
-                                <FormItem>
-                                    <FormLabel>Opening Stock (L)</FormLabel>
-                                    <FormControl><Input type="number" value={petrolOpeningStock.toFixed(2)} disabled /></FormControl>
-                                </FormItem>
-                            </div>
-                            <div className="space-y-4">
-                                <FormField
-                                    control={control}
-                                    name="openingDip.diesel"
-                                    render={({ field }) => (
-                                        <FormItem>
-                                            <FormLabel>Diesel Dip (mm)</FormLabel>
-                                            <FormControl><Input type="number" placeholder="e.g. 1800" {...field} /></FormControl>
-                                            <FormMessage />
-                                        </FormItem>
-                                    )}
-                                />
-                                <FormItem>
-                                    <FormLabel>Opening Stock (L)</FormLabel>
-                                    <FormControl><Input type="number" value={dieselOpeningStock.toFixed(2)} disabled /></FormControl>
-                                </FormItem>
-                            </div>
-                        </CardContent>
-                    </Card>
-                )}
 
                 <Card>
                     <CardHeader>
@@ -1075,10 +1010,6 @@ export default function ShiftPage() {
             petrol: 0,
             diesel: 0,
         },
-        openingDip: {
-            petrol: 0,
-            diesel: 0,
-        },
         oilSales: [],
         deposits: [],
         card: 0,
@@ -1141,5 +1072,3 @@ export default function ShiftPage() {
     </Form>
   )
 }
-
-    

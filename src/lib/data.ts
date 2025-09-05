@@ -82,10 +82,6 @@ const shiftFormSchema = z.object({
     n10: z.number().optional(),
     coins: z.number().optional(),
   }).optional(),
-  openingDip: z.object({
-      petrol: z.number().optional(),
-      diesel: z.number().optional(),
-  }).optional(),
 });
 
 
@@ -107,6 +103,12 @@ export type Tank = {
 export type Tanks = {
     petrol: Tank[];
     diesel: Tank[];
+}
+
+export type DailyStock = {
+    date: Date;
+    petrol: { dip: number; stock: number };
+    diesel: { dip: number; stock: number };
 }
 
 export const initialTankData: Tanks = {
@@ -300,14 +302,36 @@ export function addShiftReport(report: ShiftReport) {
   localStorage.setItem("fuellog_shiftReports", JSON.stringify(newReports));
 }
 
-// In a real app, you would have an API call to a database
-// For this prototype, we'll just use a local array.
-// To make data persistent across reloads, we can use localStorage.
 if (typeof window !== 'undefined') {
     const savedReports = localStorage.getItem("fuellog_shiftReports");
     if (savedReports) {
         shiftReportData = JSON.parse(savedReports).map((r: any) => ({ ...r, date: new Date(r.date)}));
-    } else {
-        shiftReportData = [];
+    }
+}
+
+
+// Mock database for daily stock
+export let dailyStockData: DailyStock[] = [];
+
+// Function to add or update a daily stock record
+export function addDailyStock(stock: DailyStock) {
+  const dateStr = stock.date.toISOString().split('T')[0];
+  const existingStocks: DailyStock[] = JSON.parse(localStorage.getItem("fuellog_dailyStocks") || "[]").map((s: any) => ({ ...s, date: new Date(s.date)}));
+  const index = existingStocks.findIndex(s => s.date.toISOString().split('T')[0] === dateStr);
+  
+  if (index > -1) {
+      existingStocks[index] = stock;
+  } else {
+      existingStocks.push(stock);
+  }
+  
+  dailyStockData = existingStocks; // update in-memory array
+  localStorage.setItem("fuellog_dailyStocks", JSON.stringify(existingStocks));
+}
+
+if (typeof window !== 'undefined') {
+    const savedDailyStocks = localStorage.getItem("fuellog_dailyStocks");
+    if (savedDailyStocks) {
+        dailyStockData = JSON.parse(savedDailyStocks).map((s: any) => ({ ...s, date: new Date(s.date)}));
     }
 }
