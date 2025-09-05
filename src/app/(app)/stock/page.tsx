@@ -1,4 +1,8 @@
 
+
+"use client";
+
+import React from "react";
 import {
   Card,
   CardContent,
@@ -15,27 +19,82 @@ import {
   TableRow,
 } from "@/components/ui/table"
 import { Progress } from "@/components/ui/progress"
-import { stockData } from "@/lib/data"
+import { TANK_DETAILS, ShiftReport, Purchase } from "@/lib/data"
 import { DipChart } from "@/components/dip-chart"
+import { format } from "date-fns";
 
-const TANK_CAPACITY_PETROL = 20000; // in Litres
-const TANK_CAPACITY_DIESEL = 30000; // in Litres
-
-const petrolTank = {
-  diameter: 2000, // mm
-  length: 5409, // mm
-  capacity: TANK_CAPACITY_PETROL,
-};
-
-const dieselTank = {
-  diameter: 2660, // mm
-  length: 6630, // mm
-  capacity: TANK_CAPACITY_DIESEL,
+type StockData = {
+    fuelType: 'Petrol' | 'Diesel';
+    opening: number;
+    sold: number;
+    purchased: number;
+    closing: number;
 };
 
 export default function StockPage() {
-  const petrolStock = stockData.find(s => s.fuelType === 'Petrol')!;
-  const dieselStock = stockData.find(s => s.fuelType === 'Diesel')!;
+    const [stockData, setStockData] = React.useState<StockData[]>([]);
+
+    React.useEffect(() => {
+        const shiftReports: ShiftReport[] = JSON.parse(localStorage.getItem("fuellog_shiftReports") || "[]").map((r: any) => ({ ...r, date: new Date(r.date) }));
+        const purchases: Purchase[] = JSON.parse(localStorage.getItem("fuellog_purchases") || "[]").map((p: any) => ({...p, loadingDate: new Date(p.loadingDate), unloadingDate: new Date(p.unloadingDate)}));
+
+        const processStock = (fuelType: 'Petrol' | 'Diesel'): StockData => {
+            const tank = TANK_DETAILS[fuelType.toLowerCase() as 'petrol' | 'diesel'];
+            let currentStock = tank.initialStock;
+
+            const todayStr = format(new Date(), 'yyyy-MM-dd');
+
+            const totalSold = shiftReports.reduce((acc, report) => {
+                 const salesInShift = report.nozzleReadings
+                    .filter(nr => nr.fuelType === fuelType)
+                    .reduce((sum, nr) => sum + (nr.closingReading - nr.openingReading), 0);
+                const testingInShift = report.testing?.[fuelType.toLowerCase() as 'petrol' | 'diesel'] || 0;
+                return acc + salesInShift + testingInShift;
+            }, 0);
+
+            const totalPurchased = purchases.reduce((acc, purchase) => {
+                if (purchase.fuelType === fuelType) {
+                    return acc + purchase.quantity;
+                }
+                return acc;
+            }, 0);
+            
+            const closingStock = tank.initialStock + totalPurchased - totalSold;
+
+            // For opening stock, we consider today's sales and purchases
+             const todayPurchased = purchases.filter(p => format(p.unloadingDate, 'yyyy-MM-dd') === todayStr && p.fuelType === fuelType).reduce((sum, p) => sum + p.quantity, 0);
+             const todaySold = shiftReports.filter(r => format(r.date, 'yyyy-MM-dd') === todayStr).reduce((acc, report) => {
+                 const salesInShift = report.nozzleReadings
+                    .filter(nr => nr.fuelType === fuelType)
+                    .reduce((sum, nr) => sum + (nr.closingReading - nr.openingReading), 0);
+                const testingInShift = report.testing?.[fuelType.toLowerCase() as 'petrol' | 'diesel'] || 0;
+                return acc + salesInShift + testingInShift;
+            }, 0);
+
+
+            const openingStockToday = closingStock - todayPurchased + todaySold;
+
+            return {
+                fuelType,
+                opening: openingStockToday,
+                sold: totalSold,
+                purchased: totalPurchased,
+                closing: closingStock,
+            };
+        };
+
+        setStockData([processStock('Petrol'), processStock('Diesel')]);
+    }, []);
+
+  const petrolStock = stockData.find(s => s.fuelType === 'Petrol');
+  const dieselStock = stockData.find(s => s.fuelType === 'Diesel');
+
+  const petrolTank = TANK_DETAILS.petrol;
+  const dieselTank = TANK_DETAILS.diesel;
+
+  if (!petrolStock || !dieselStock) {
+      return <div>Loading stock data...</div>
+  }
 
   return (
     <div className="space-y-6">
@@ -52,15 +111,15 @@ export default function StockPage() {
               <TableRow>
                 <TableHead className="w-[150px]">Fuel Type</TableHead>
                 <TableHead>Current Stock</TableHead>
-                <TableHead className="text-right">Opening</TableHead>
-                <TableHead className="text-right">Sold</TableHead>
-                <TableHead className="text-right">Purchased</TableHead>
-                <TableHead className="text-right">Closing</TableHead>
+                <TableHead className="text-right">Today's Opening</TableHead>
+                <TableHead className="text-right">Total Sold (All Time)</TableHead>
+                <TableHead className="text-right">Total Purchased (All Time)</TableHead>
+                <TableHead className="text-right">Closing Stock</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {stockData.map((stock) => {
-                  const capacity = stock.fuelType === 'Petrol' ? TANK_CAPACITY_PETROL : TANK_CAPACITY_DIESEL;
+                  const capacity = stock.fuelType === 'Petrol' ? petrolTank.capacity : dieselTank.capacity;
                   const percentage = (stock.closing / capacity) * 100;
                   return (
                       <TableRow key={stock.fuelType}>
@@ -71,10 +130,10 @@ export default function StockPage() {
                                   <span className="text-sm text-muted-foreground">{Math.round(percentage)}%</span>
                               </div>
                           </TableCell>
-                          <TableCell className="text-right">{stock.opening.toLocaleString('en-IN')} L</TableCell>
-                          <TableCell className="text-right text-red-500">-{stock.sold.toLocaleString('en-IN')} L</TableCell>
-                          <TableCell className="text-right text-green-500">+{stock.purchased.toLocaleString('en-IN')} L</TableCell>
-                          <TableCell className="text-right font-bold">{stock.closing.toLocaleString('en-IN')} L</TableCell>
+                          <TableCell className="text-right">{stock.opening.toLocaleString('en-IN', {maximumFractionDigits: 2})} L</TableCell>
+                          <TableCell className="text-right text-red-500">-{stock.sold.toLocaleString('en-IN', {maximumFractionDigits: 2})} L</TableCell>
+                          <TableCell className="text-right text-green-500">+{stock.purchased.toLocaleString('en-IN', {maximumFractionDigits: 2})} L</TableCell>
+                          <TableCell className="text-right font-bold">{stock.closing.toLocaleString('en-IN', {maximumFractionDigits: 2})} L</TableCell>
                       </TableRow>
                   )
               })}
@@ -117,3 +176,5 @@ export default function StockPage() {
     </div>
   )
 }
+
+    

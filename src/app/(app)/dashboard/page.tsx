@@ -24,7 +24,7 @@ import {
   ChartConfig,
 } from "@/components/ui/chart"
 import { Bar, BarChart as RechartsBarChart, CartesianGrid, XAxis, YAxis, Pie, PieChart as RechartsPieChart, Cell } from "recharts"
-import { salesData, stockData } from "@/lib/data"
+import { salesData } from "@/lib/data"
 import { Badge } from "@/components/ui/badge"
 
 const totalRevenue = salesData.reduce((acc, sale) => acc + sale.amount, 0);
@@ -158,36 +158,8 @@ export default function DashboardPage() {
           </CardContent>
         </Card>
       </div>
-      <Card>
-        <CardHeader>
-          <CardTitle>Current Tank Stock</CardTitle>
-          <CardDescription>Live levels of fuel in your tanks.</CardDescription>
-        </CardHeader>
-        <CardContent>
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Fuel Type</TableHead>
-                <TableHead className="text-right">Opening Stock (L)</TableHead>
-                <TableHead className="text-right">Sold (L)</TableHead>
-                <TableHead className="text-right">Purchased (L)</TableHead>
-                <TableHead className="text-right">Closing Stock (L)</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {stockData.map((stock) => (
-                <TableRow key={stock.fuelType}>
-                  <TableCell className="font-medium">{stock.fuelType}</TableCell>
-                  <TableCell className="text-right">{stock.opening.toLocaleString('en-IN')}</TableCell>
-                  <TableCell className="text-right text-red-500">-{stock.sold.toLocaleString('en-IN')}</TableCell>
-                  <TableCell className="text-right text-green-500">+{stock.purchased.toLocaleString('en-IN')}</TableCell>
-                  <TableCell className="text-right font-semibold">{stock.closing.toLocaleString('en-IN')}</TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        </CardContent>
-      </Card>
     </div>
   )
 }
+
+    

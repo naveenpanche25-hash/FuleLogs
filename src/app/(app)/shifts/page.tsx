@@ -39,7 +39,7 @@ import { cn } from "@/lib/utils";
 import { CalendarIcon, Fuel, IndianRupee, PlusCircle, Trash2 } from "lucide-react";
 import { format } from "date-fns";
 import { useToast } from "@/hooks/use-toast";
-import { staffData, nozzleData, customerData, oilData, addShiftReport, ShiftReport } from "@/lib/data";
+import { staffData, nozzleData, customerData, oilData, addShiftReport, ShiftReport, TANK_DETAILS, calculateVolumeFromDip } from "@/lib/data";
 import { Separator } from "@/components/ui/separator";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { useAuth } from "@/context/auth-context";
@@ -234,6 +234,16 @@ function ShiftFormContents() {
     
     const difference = actualCash - expectedCash;
 
+    const petrolOpeningStock = React.useMemo(() => {
+        const dip = formValues.openingDip?.petrol || 0;
+        return calculateVolumeFromDip(dip, TANK_DETAILS.petrol);
+    }, [formValues.openingDip?.petrol]);
+
+    const dieselOpeningStock = React.useMemo(() => {
+        const dip = formValues.openingDip?.diesel || 0;
+        return calculateVolumeFromDip(dip, TANK_DETAILS.diesel);
+    }, [formValues.openingDip?.diesel]);
+
 
     return (
         <>
@@ -349,7 +359,7 @@ function ShiftFormContents() {
                                     <FormItem>
                                         <FormLabel>Petrol Dip (mm)</FormLabel>
                                         <FormControl><Input type="number" placeholder="e.g. 1250" {...field} /></FormControl>
-                                        <FormDescription>Est. Opening Stock: {(field.value * 10).toLocaleString('en-IN')} L</FormDescription>
+                                        <FormDescription>Est. Opening Stock: {petrolOpeningStock.toLocaleString('en-IN', { maximumFractionDigits: 2 })} L</FormDescription>
                                         <FormMessage />
                                     </FormItem>
                                 )}
@@ -361,7 +371,7 @@ function ShiftFormContents() {
                                     <FormItem>
                                         <FormLabel>Diesel Dip (mm)</FormLabel>
                                         <FormControl><Input type="number" placeholder="e.g. 1800" {...field} /></FormControl>
-                                        <FormDescription>Est. Opening Stock: {(field.value * 10).toLocaleString('en-IN')} L</FormDescription>
+                                        <FormDescription>Est. Opening Stock: {dieselOpeningStock.toLocaleString('en-IN', { maximumFractionDigits: 2 })} L</FormDescription>
                                         <FormMessage />
                                     </FormItem>
                                 )}
@@ -1116,3 +1126,5 @@ export default function ShiftPage() {
     </Form>
   )
 }
+
+    

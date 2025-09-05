@@ -94,13 +94,47 @@ export type ShiftReport = z.infer<typeof shiftFormSchema> & {
     rates: { petrol: number, diesel: number };
 }
 
-export type Stock = {
-    fuelType: 'Petrol' | 'Diesel';
-    opening: number;
-    sold: number;
-    purchased: number;
-    closing: number;
+export type Tank = {
+    diameter: number;
+    length: number;
+    capacity: number;
+    initialStock: number;
+}
+
+export const TANK_DETAILS: { petrol: Tank, diesel: Tank } = {
+  petrol: {
+    diameter: 2000, // mm
+    length: 5409, // mm
+    capacity: 20000, // Litres
+    initialStock: 10000, // Starting stock for calculations
+  },
+  diesel: {
+    diameter: 2660, // mm
+    length: 6630, // mm
+    capacity: 30000, // Litres
+    initialStock: 15000, // Starting stock for calculations
+  },
 };
+
+
+export const calculateVolumeFromDip = (dipHeight: number, tank: Tank): number => {
+    if (dipHeight <= 0) return 0;
+    if (dipHeight >= tank.diameter) return tank.capacity;
+
+    const h = dipHeight;
+    const R = tank.diameter / 2;
+    const L = tank.length;
+
+    try {
+        const segmentArea = (R * R * Math.acos((R - h) / R)) - ((R - h) * Math.sqrt(2 * R * h - h * h));
+        const volumeCubicMm = segmentArea * L;
+        const volumeLitres = volumeCubicMm / 1000000;
+        return volumeLitres;
+    } catch (e) {
+        return 0;
+    }
+}
+
 
 export type Purchase = {
     id: string;
@@ -189,11 +223,6 @@ export const salesData: Sale[] = [
   { id: '8', date: new Date(2023, 4, 2, 21, 0), shift: 'Night', staffName: 'Mike Ross', fuelType: 'Diesel', litres: 200, rate: 95.5, amount: 19100, paymentMode: 'Card' },
 ];
 
-export const stockData: Stock[] = [
-    { fuelType: 'Petrol', opening: 10000, sold: 1550, purchased: 5000, closing: 13450 },
-    { fuelType: 'Diesel', opening: 15000, sold: 2100, purchased: 7000, closing: 19900 },
-];
-
 export const initialPurchaseData: Purchase[] = [
     { id: 'p1', invoice: 'INV-001', tankerNumber: 'MH04AB1234', transporter: 'Sharma Transports', loadingDate: new Date(2023, 3, 27), unloadingDate: new Date(2023, 3, 28), supplier: 'HPCL', fuelType: 'Petrol', quantity: 5000, amount: 480000 },
     { id: 'p2', invoice: 'INV-002', tankerNumber: 'GJ01CD5678', transporter: 'Verma Logistics', loadingDate: new Date(2023, 3, 28), unloadingDate: new Date(2023, 3, 29), supplier: 'IOCL', fuelType: 'Diesel', quantity: 7000, amount: 630000 },
@@ -268,3 +297,5 @@ if (typeof window !== 'undefined') {
         shiftReportData = [];
     }
 }
+
+    

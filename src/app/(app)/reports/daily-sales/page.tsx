@@ -17,23 +17,25 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table"
-import { ShiftReport, Purchase, purchaseData as allPurchases } from "@/lib/data"
+import { ShiftReport, purchaseData as allPurchases, TANK_DETAILS, calculateVolumeFromDip } from "@/lib/data"
 import { format } from "date-fns"
 
 type DailySalesRow = {
     date: Date;
     openingDip: number; // The actual dip reading in mm
-    openingDipStock: number; // Placeholder
+    openingStock: number;
     receipt: number;
     meterSales: number;
     testing: number;
-    salesByDip: number; // Placeholder
-    cumulativeVariation: number; // Placeholder
+    closingStock: number;
+    salesByDip: number; 
+    cumulativeVariation: number;
 }
 
-function SalesTable({ title, data }: { title: string, data: DailySalesRow[] }) {
+function SalesTable({ title, data, fuelType }: { title: string, data: DailySalesRow[], fuelType: 'Petrol' | 'Diesel' }) {
     let cumulativeSales = 0;
-    let cumulativeVariation = 0; // Will be static until dip logic is complete
+    let cumulativeVariation = 0;
+
     return (
         <Card>
           <CardHeader>
@@ -48,39 +50,42 @@ function SalesTable({ title, data }: { title: string, data: DailySalesRow[] }) {
                   <TableHead className="text-right">Opening Stock</TableHead>
                   <TableHead className="text-right">Receipt</TableHead>
                   <TableHead className="text-right">Total Stock</TableHead>
+                  <TableHead className="text-right">Closing Stock</TableHead>
+                  <TableHead className="text-right">Sale by Dip</TableHead>
                   <TableHead className="text-right">Sale by Meter</TableHead>
                   <TableHead className="text-right">Testing</TableHead>
                   <TableHead className="text-right">Net Sale (Meter)</TableHead>
                   <TableHead className="text-right">Cum. Sales</TableHead>
-                  <TableHead className="text-right">Sale by Dip</TableHead>
                   <TableHead className="text-right">Variation</TableHead>
                   <TableHead className="text-right">Cum. Variation</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {data.map((record, index) => {
-                  const totalStock = record.openingDipStock + record.receipt;
+                  const totalStock = record.openingStock + record.receipt;
                   const netSaleByMeter = record.meterSales - record.testing;
                   cumulativeSales += netSaleByMeter;
-                  const variation = netSaleByMeter - record.salesByDip;
-                  cumulativeVariation += variation; // Placeholder logic
+                  const variation = record.salesByDip - netSaleByMeter;
+                  cumulativeVariation += variation;
+
                   return (
                     <TableRow key={index}>
                       <TableCell>{format(record.date, "dd/MM/yy")}</TableCell>
                       <TableCell className="text-right font-medium">{record.openingDip.toLocaleString('en-IN')}</TableCell>
-                      <TableCell className="text-right">{record.openingDipStock.toLocaleString('en-IN')}</TableCell>
+                      <TableCell className="text-right">{record.openingStock.toFixed(2)}</TableCell>
                       <TableCell className="text-right text-green-500">+{record.receipt.toLocaleString('en-IN')}</TableCell>
-                      <TableCell className="text-right font-medium">{totalStock.toLocaleString('en-IN')}</TableCell>
-                      <TableCell className="text-right">{record.meterSales.toLocaleString('en-IN')}</TableCell>
-                      <TableCell className="text-right text-red-500">-{record.testing.toLocaleString('en-IN')}</TableCell>
-                      <TableCell className="text-right font-medium">{netSaleByMeter.toLocaleString('en-IN')}</TableCell>
-                      <TableCell className="text-right">{cumulativeSales.toLocaleString('en-IN')}</TableCell>
-                      <TableCell className="text-right">{record.salesByDip.toLocaleString('en-IN')}</TableCell>
+                      <TableCell className="text-right font-medium">{totalStock.toFixed(2)}</TableCell>
+                      <TableCell className="text-right font-bold">{record.closingStock.toFixed(2)}</TableCell>
+                      <TableCell className="text-right font-semibold">{record.salesByDip.toFixed(2)}</TableCell>
+                      <TableCell className="text-right">{record.meterSales.toFixed(2)}</TableCell>
+                      <TableCell className="text-right text-red-500">-{record.testing.toFixed(2)}</TableCell>
+                      <TableCell className="text-right font-medium">{netSaleByMeter.toFixed(2)}</TableCell>
+                      <TableCell className="text-right">{cumulativeSales.toFixed(2)}</TableCell>
                       <TableCell className={`text-right font-medium ${variation >= 0 ? 'text-green-500' : 'text-red-500'}`}>
-                        {variation.toLocaleString('en-IN', { signDisplay: 'always' })}
+                        {variation.toFixed(2)}
                       </TableCell>
                        <TableCell className={`text-right font-bold ${cumulativeVariation >= 0 ? 'text-green-500' : 'text-red-500'}`}>
-                        {cumulativeVariation.toLocaleString('en-IN', { signDisplay: 'always' })}
+                        {cumulativeVariation.toFixed(2)}
                       </TableCell>
                     </TableRow>
                   )
@@ -106,49 +111,79 @@ export default function DailySalesPage() {
         }));
 
         const processData = (fuelType: 'Petrol' | 'Diesel'): DailySalesRow[] => {
-            const dailyData: { [date: string]: DailySalesRow } = {};
+            const tankDetails = TANK_DETAILS[fuelType.toLowerCase() as 'petrol' | 'diesel'];
+            const dailyDataMap: Map<string, Partial<DailySalesRow>> = new Map();
             const sortedReports = parsed.sort((a,b) => a.date.getTime() - b.date.getTime());
 
+            // First pass: aggregate meter sales, testing, and find opening dips
             for (const report of sortedReports) {
                 const dateStr = format(report.date, 'yyyy-MM-dd');
-
-                if (!dailyData[dateStr]) {
-                     const purchasesOnDate = allPurchases.filter(p => format(p.unloadingDate, 'yyyy-MM-dd') === dateStr && p.fuelType === fuelType);
-                     const totalPurchased = purchasesOnDate.reduce((acc, p) => acc + p.quantity, 0);
-
-                     // Find the morning shift report for this day to get the opening dip
-                     const morningReport = sortedReports.find(r => format(r.date, 'yyyy-MM-dd') === dateStr && r.shift === 'Morning');
-                     const openingDipReading = morningReport?.openingDip?.[fuelType.toLowerCase() as 'petrol' | 'diesel'] || 0;
-                     
-                     // Placeholder logic for converting dip to stock. In a real scenario, this would use a dip chart/formula.
-                     const openingStock = openingDipReading * 10; // e.g. 1mm = 10L
-
-                    dailyData[dateStr] = {
+                
+                if (!dailyDataMap.has(dateStr)) {
+                    dailyDataMap.set(dateStr, { 
                         date: new Date(dateStr),
-                        openingDip: openingDipReading,
-                        openingDipStock: openingStock, // Use calculated stock
-                        receipt: totalPurchased,
                         meterSales: 0,
                         testing: 0,
-                        salesByDip: 0, // Placeholder
-                        cumulativeVariation: 0, // Placeholder
-                    };
+                        openingDip: 0
+                    });
                 }
+                const dayData = dailyDataMap.get(dateStr)!;
 
+                // Aggregate sales and testing
                 const meterSales = report.nozzleReadings
                     .filter(nr => nr.fuelType === fuelType)
                     .reduce((acc, nr) => acc + (nr.closingReading - nr.openingReading), 0);
+                dayData.meterSales! += meterSales;
+                dayData.testing! += report.testing?.[fuelType.toLowerCase() as 'petrol' | 'diesel'] || 0;
                 
-                dailyData[dateStr].meterSales += meterSales;
-                dailyData[dateStr].testing += report.testing?.[fuelType.toLowerCase() as 'petrol' | 'diesel'] || 0;
+                // Find the morning shift report for the opening dip
+                if (report.shift === "Morning") {
+                    dayData.openingDip = report.openingDip?.[fuelType.toLowerCase() as 'petrol' | 'diesel'] || 0;
+                }
             }
-            
-            // Placeholder values for dip-related fields
-            Object.values(dailyData).forEach(d => {
-                d.salesByDip = d.meterSales - d.testing - (Math.random() * 10 - 5); // Random variation
-            })
 
-            return Object.values(dailyData);
+            const sortedDates = Array.from(dailyDataMap.keys()).sort();
+            const finalDailyData: DailySalesRow[] = [];
+            let previousDayClosingStock = TANK_DETAILS[fuelType.toLowerCase() as 'petrol' | 'diesel'].initialStock; // Starting seed
+
+            for (const dateStr of sortedDates) {
+                const dayData = dailyDataMap.get(dateStr)!;
+                
+                // Get receipts for the day
+                const purchasesOnDate = allPurchases.filter(p => format(p.unloadingDate, 'yyyy-MM-dd') === dateStr && p.fuelType === fuelType);
+                const receipt = purchasesOnDate.reduce((acc, p) => acc + p.quantity, 0);
+
+                // Calculate opening stock from dip or carry over from previous day
+                const openingStock = dayData.openingDip! > 0 
+                    ? calculateVolumeFromDip(dayData.openingDip!, tankDetails)
+                    : previousDayClosingStock;
+
+                const totalStock = openingStock + receipt;
+                const netSaleByMeter = dayData.meterSales! - dayData.testing!;
+                
+                // Closing stock is what's left after meter sales
+                const closingStock = totalStock - netSaleByMeter;
+                
+                // Sale by dip is the difference between opening and closing stock (accounting for receipts)
+                const salesByDip = openingStock + receipt - closingStock;
+
+                const finalRow: DailySalesRow = {
+                    date: dayData.date!,
+                    openingDip: dayData.openingDip!,
+                    openingStock: openingStock,
+                    receipt: receipt,
+                    meterSales: dayData.meterSales!,
+                    testing: dayData.testing!,
+                    closingStock: closingStock,
+                    salesByDip: salesByDip,
+                    cumulativeVariation: 0, // This will be calculated in the display component
+                };
+
+                finalDailyData.push(finalRow);
+                previousDayClosingStock = closingStock;
+            }
+
+            return finalDailyData;
         }
 
         setPetrolData(processData('Petrol'));
@@ -166,8 +201,10 @@ export default function DailySalesPage() {
           </CardDescription>
         </CardHeader>
       </Card>
-      <SalesTable title="Petrol Sales" data={petrolData} />
-      <SalesTable title="Diesel Sales" data={dieselData} />
+      <SalesTable title="Petrol Sales" data={petrolData} fuelType="Petrol" />
+      <SalesTable title="Diesel Sales" data={dieselData} fuelType="Diesel" />
     </div>
   )
 }
+
+    
