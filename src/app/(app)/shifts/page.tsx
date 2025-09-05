@@ -349,13 +349,12 @@ function ShiftFormContents() {
                 <CardContent>
                      <div className="space-y-4">
                         {oilFields.map((field, index) => {
-                            const selectedProduct = oilData.find(p => p.id === getValues(`oilSales.${index}.productId`));
                             return (
                                 <div key={field.id} className="grid grid-cols-1 sm:grid-cols-6 gap-4 p-4 border rounded-lg">
                                     <FormField
                                         control={control}
                                         name={`oilSales.${index}.productId`}
-                                        render={({ field }) => (
+                                        render={({ field: formField }) => (
                                             <FormItem className="sm:col-span-2">
                                                 <FormLabel>Product</FormLabel>
                                                 <Select onValueChange={(value) => {
@@ -365,8 +364,8 @@ function ShiftFormContents() {
                                                         const qty = getValues(`oilSales.${index}.quantity`) || 0;
                                                         setValue(`oilSales.${index}.amount`, qty * product.mrp);
                                                     }
-                                                    field.onChange(value);
-                                                }} defaultValue={field.value}>
+                                                    formField.onChange(value);
+                                                }} defaultValue={formField.value}>
                                                     <FormControl><SelectTrigger><SelectValue placeholder="Select" /></SelectTrigger></FormControl>
                                                     <SelectContent>
                                                         {oilData.map(p => (
@@ -381,14 +380,14 @@ function ShiftFormContents() {
                                     <FormField
                                         control={control}
                                         name={`oilSales.${index}.quantity`}
-                                        render={({ field }) => (
+                                        render={({ field: formField }) => (
                                             <FormItem>
                                                 <FormLabel>Qty</FormLabel>
-                                                <FormControl><Input type="number" {...field} onChange={(e) => {
+                                                <FormControl><Input type="number" {...formField} onChange={(e) => {
                                                     const qty = parseInt(e.target.value, 10);
                                                     const rate = getValues(`oilSales.${index}.rate`) || 0;
                                                     setValue(`oilSales.${index}.amount`, qty * rate);
-                                                    field.onChange(e);
+                                                    formField.onChange(e);
                                                 }} /></FormControl>
                                                 <FormMessage />
                                             </FormItem>
@@ -458,6 +457,22 @@ function ShiftFormContents() {
                     </Button>
                 </CardContent>
             </Card>
+            
+            <Card>
+                <CardHeader>
+                    <CardTitle>Deposits</CardTitle>
+                    <CardDescription>Log any cash deposits made during the shift.</CardDescription>
+                </CardHeader>
+                <CardContent className="space-y-4">
+                    <FormField control={control} name="cashDeposit" render={({ field }) => (
+                        <FormItem>
+                            <FormLabel>Cash Deposit Amount</FormLabel>
+                            <FormControl><Input type="number" placeholder="0.00" {...field} /></FormControl>
+                            <FormMessage />
+                        </FormItem>
+                    )} />
+                </CardContent>
+            </Card>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <Card>
@@ -514,22 +529,6 @@ function ShiftFormContents() {
                     </CardContent>
                 </Card>
             </div>
-            
-            <Card>
-                <CardHeader>
-                    <CardTitle>Deposits</CardTitle>
-                    <CardDescription>Log any cash deposits made during the shift.</CardDescription>
-                </CardHeader>
-                <CardContent className="space-y-4">
-                    <FormField control={control} name="cashDeposit" render={({ field }) => (
-                        <FormItem>
-                            <FormLabel>Cash Deposit Amount</FormLabel>
-                            <FormControl><Input type="number" placeholder="0.00" {...field} /></FormControl>
-                            <FormMessage />
-                        </FormItem>
-                    )} />
-                </CardContent>
-            </Card>
             
              <Card>
                 <CardHeader>
