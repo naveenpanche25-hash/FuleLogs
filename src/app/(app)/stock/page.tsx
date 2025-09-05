@@ -1,5 +1,4 @@
 
-
 "use client";
 
 import React from "react";
@@ -47,14 +46,17 @@ export default function StockPage() {
 
     // State for the new daily stock update form
     const [dailyStockDate, setDailyStockDate] = React.useState<Date>(new Date());
-    const [petrolDip, setPetrolDip] = React.useState<number | undefined>();
-    const [dieselDip, setDieselDip] = React.useState<number | undefined>();
+    const [petrolDip, setPetrolDip] = React.useState<number | string>('');
+    const [dieselDip, setDieselDip] = React.useState<number | string>('');
 
     const petrolTank = tanks.petrol[0]; // Assuming one tank for simplicity
     const dieselTank = tanks.diesel[0];
 
-    const petrolOpeningStock = petrolDip && petrolTank ? calculateVolumeFromDip(petrolDip, petrolTank) : 0;
-    const dieselOpeningStock = dieselDip && dieselTank ? calculateVolumeFromDip(dieselDip, dieselTank) : 0;
+    const petrolDipNum = typeof petrolDip === 'string' ? parseFloat(petrolDip) : petrolDip;
+    const dieselDipNum = typeof dieselDip === 'string' ? parseFloat(dieselDip) : dieselDip;
+
+    const petrolOpeningStock = petrolDipNum && petrolTank ? calculateVolumeFromDip(petrolDipNum, petrolTank) : 0;
+    const dieselOpeningStock = dieselDipNum && dieselTank ? calculateVolumeFromDip(dieselDipNum, dieselTank) : 0;
 
     const calculateAllTimeStock = React.useCallback(() => {
         if (loading) return;
@@ -111,7 +113,7 @@ export default function StockPage() {
 
     const handleUpdateDailyStock = (e: React.FormEvent) => {
         e.preventDefault();
-        if (!dailyStockDate || (petrolDip === undefined && dieselDip === undefined)) {
+        if (!dailyStockDate || (petrolDip === '' && dieselDip === '')) {
             toast({
                 title: "Missing Information",
                 description: "Please provide a date and at least one dip reading.",
@@ -122,8 +124,8 @@ export default function StockPage() {
 
         const newDailyStock: DailyStock = {
             date: dailyStockDate,
-            petrol: { dip: petrolDip || 0, stock: petrolOpeningStock },
-            diesel: { dip: dieselDip || 0, stock: dieselOpeningStock },
+            petrol: { dip: petrolDipNum || 0, stock: petrolOpeningStock },
+            diesel: { dip: dieselDipNum || 0, stock: dieselOpeningStock },
         };
         addDailyStock(newDailyStock);
         toast({
@@ -170,12 +172,12 @@ export default function StockPage() {
                     </div>
                     <div className="space-y-2">
                         <Label htmlFor="petrol-dip">Petrol Dip (mm)</Label>
-                        <Input id="petrol-dip" type="number" placeholder="e.g., 1250" value={petrolDip} onChange={(e) => setPetrolDip(Number(e.target.value))} />
+                        <Input id="petrol-dip" type="number" placeholder="e.g., 1250" value={petrolDip} onChange={(e) => setPetrolDip(e.target.value)} />
                         <p className="text-sm text-muted-foreground">Opening Stock: {petrolOpeningStock.toFixed(2)} L</p>
                     </div>
                      <div className="space-y-2">
                         <Label htmlFor="diesel-dip">Diesel Dip (mm)</Label>
-                        <Input id="diesel-dip" type="number" placeholder="e.g., 1800" value={dieselDip} onChange={(e) => setDieselDip(Number(e.target.value))} />
+                        <Input id="diesel-dip" type="number" placeholder="e.g., 1800" value={dieselDip} onChange={(e) => setDieselDip(e.target.value)} />
                          <p className="text-sm text-muted-foreground">Opening Stock: {dieselOpeningStock.toFixed(2)} L</p>
                     </div>
                 </div>
@@ -268,3 +270,5 @@ export default function StockPage() {
     </div>
   )
 }
+
+    
