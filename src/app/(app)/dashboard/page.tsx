@@ -29,7 +29,7 @@ import { salesData, ShiftReport, Purchase, DailyStock } from "@/lib/data"
 import { Badge } from "@/components/ui/badge"
 import { useTanks } from "@/context/tanks-context";
 import { Progress } from "@/components/ui/progress";
-import { format } from "date-fns";
+import { format, startOfToday, isBefore, isToday } from "date-fns";
 import { DipChart } from "@/components/dip-chart";
 
 const totalRevenue = salesData.reduce((acc, sale) => acc + sale.amount, 0);
@@ -90,9 +90,9 @@ const paymentChartConfig: ChartConfig = {
 type StockData = {
     fuelType: 'Petrol' | 'Diesel';
     opening: number;
-    sold: number;
-    purchased: number;
-    closing: number;
+    soldToday: number;
+    purchasedToday: number;
+    currentStock: number;
 };
 
 
@@ -100,60 +100,55 @@ export default function DashboardPage() {
   const { tanks, loading } = useTanks();
   const [stockData, setStockData] = React.useState<StockData[]>([]);
 
-  const calculateAllTimeStock = React.useCallback(() => {
+  const calculateStock = React.useCallback(() => {
         if (loading) return;
 
         const shiftReports: ShiftReport[] = JSON.parse(localStorage.getItem("fuellog_shiftReports") || "[]").map((r: any) => ({ ...r, date: new Date(r.date) }));
         const purchases: Purchase[] = JSON.parse(localStorage.getItem("fuellog_purchases") || "[]").map((p: any) => ({...p, loadingDate: new Date(p.loadingDate), unloadingDate: new Date(p.unloadingDate)}));
-        const dailyStocks: DailyStock[] = JSON.parse(localStorage.getItem("fuellog_dailyStocks") || "[]").map((d: any) => ({ ...d, date: new Date(d.date)}));
+        
+        const today = startOfToday();
 
         const processStock = (fuelType: 'Petrol' | 'Diesel'): StockData => {
-            const tankList = tanks[fuelType.toLowerCase() as 'petrol' | 'diesel'];
+            const fuelTypeKey = fuelType.toLowerCase() as 'petrol' | 'diesel';
+            const tankList = tanks[fuelTypeKey];
             if (!tankList || tankList.length === 0) {
-                 return { fuelType, opening: 0, sold: 0, purchased: 0, closing: 0 };
+                 return { fuelType, opening: 0, soldToday: 0, purchasedToday: 0, currentStock: 0 };
             }
             const initialStock = tankList.reduce((acc, tank) => acc + tank.initialStock, 0);
 
-            const totalSold = shiftReports.reduce((acc, report) => {
+            // Calculate historical data (up to yesterday)
+            const historicalPurchases = purchases.filter(p => p.fuelType === fuelType && isBefore(p.unloadingDate, today)).reduce((acc, p) => acc + p.quantity, 0);
+            const historicalReports = shiftReports.filter(r => isBefore(r.date, today));
+            const historicalSold = historicalReports.reduce((acc, report) => {
                  const salesInShift = report.nozzleReadings
                     .filter(nr => nr.fuelType === fuelType)
                     .reduce((sum, nr) => sum + (nr.closingReading - nr.openingReading), 0);
-                const testingInShift = report.testing?.[fuelType.toLowerCase() as 'petrol' | 'diesel'] || 0;
+                const testingInShift = report.testing?.[fuelTypeKey] || 0;
                 return acc + salesInShift + testingInShift;
             }, 0);
 
-            const totalPurchased = purchases.reduce((acc, purchase) => {
-                if (purchase.fuelType === fuelType) {
-                    return acc + purchase.quantity;
-                }
-                return acc;
-            }, 0);
-            
-            const closingStock = initialStock + totalPurchased - totalSold;
-            
-            const todayStr = format(new Date(), 'yyyy-MM-dd');
-            const sortedDailyStocks = dailyStocks.sort((a,b) => b.date.getTime() - a.date.getTime());
-            const latestDailyStock = sortedDailyStocks[0];
+            const openingStockToday = initialStock + historicalPurchases - historicalSold;
 
-            let openingStockToday = 0;
-            if (latestDailyStock) {
-                const latestDateStr = format(latestDailyStock.date, 'yyyy-MM-dd');
-                if (latestDateStr === todayStr) {
-                    openingStockToday = latestDailyStock[fuelType.toLowerCase() as 'petrol' | 'diesel'].stock;
-                } else {
-                    openingStockToday = closingStock; // Fallback to all-time closing if no stock for today
-                }
-            } else {
-                 openingStockToday = closingStock; // Fallback if no daily stock entries exist at all
-            }
-
+            // Calculate today's data
+            const purchasesTodayArr = purchases.filter(p => p.fuelType === fuelType && isToday(p.unloadingDate));
+            const purchasedToday = purchasesTodayArr.reduce((acc, p) => acc + p.quantity, 0);
+            const reportsToday = shiftReports.filter(r => isToday(r.date));
+            const soldToday = reportsToday.reduce((acc, report) => {
+                const salesInShift = report.nozzleReadings
+                   .filter(nr => nr.fuelType === fuelType)
+                   .reduce((sum, nr) => sum + (nr.closingReading - nr.openingReading), 0);
+               const testingInShift = report.testing?.[fuelTypeKey] || 0;
+               return acc + salesInShift + testingInShift;
+           }, 0);
+            
+            const currentStock = openingStockToday + purchasedToday - soldToday;
 
             return {
                 fuelType,
                 opening: openingStockToday,
-                sold: totalSold,
-                purchased: totalPurchased,
-                closing: closingStock,
+                soldToday: soldToday,
+                purchasedToday: purchasedToday,
+                currentStock: currentStock,
             };
         };
 
@@ -161,8 +156,8 @@ export default function DashboardPage() {
     }, [tanks, loading]);
 
     React.useEffect(() => {
-        calculateAllTimeStock();
-    }, [calculateAllTimeStock]);
+        calculateStock();
+    }, [calculateStock]);
 
     const petrolStock = stockData.find(s => s.fuelType === 'Petrol');
     const dieselStock = stockData.find(s => s.fuelType === 'Diesel');
@@ -223,9 +218,9 @@ export default function DashboardPage() {
                 <TableHead className="w-[150px]">Fuel Type</TableHead>
                 <TableHead>Current Stock</TableHead>
                 <TableHead className="text-right">Today's Opening</TableHead>
-                <TableHead className="text-right">Total Sold (All Time)</TableHead>
-                <TableHead className="text-right">Total Purchased (All Time)</TableHead>
-                <TableHead className="text-right">Closing Stock</TableHead>
+                <TableHead className="text-right">Today's Sales</TableHead>
+                <TableHead className="text-right">Today's Purchases</TableHead>
+                <TableHead className="text-right">Current Stock</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -233,7 +228,7 @@ export default function DashboardPage() {
                   const tankList = tanks[stock.fuelType.toLowerCase() as 'petrol' | 'diesel'];
                   const capacity = tankList.reduce((acc, tank) => acc + tank.capacity, 0);
                   if (capacity === 0) return null;
-                  const percentage = (stock.closing / capacity) * 100;
+                  const percentage = (stock.currentStock / capacity) * 100;
                   return (
                       <TableRow key={stock.fuelType}>
                           <TableCell className="font-medium">{stock.fuelType}</TableCell>
@@ -244,9 +239,9 @@ export default function DashboardPage() {
                               </div>
                           </TableCell>
                           <TableCell className="text-right">{stock.opening.toLocaleString('en-IN', {maximumFractionDigits: 2})} L</TableCell>
-                          <TableCell className="text-right text-red-500">-{stock.sold.toLocaleString('en-IN', {maximumFractionDigits: 2})} L</TableCell>
-                          <TableCell className="text-right text-green-500">+{stock.purchased.toLocaleString('en-IN', {maximumFractionDigits: 2})} L</TableCell>
-                          <TableCell className="text-right font-bold">{stock.closing.toLocaleString('en-IN', {maximumFractionDigits: 2})} L</TableCell>
+                          <TableCell className="text-right text-red-500">-{stock.soldToday.toLocaleString('en-IN', {maximumFractionDigits: 2})} L</TableCell>
+                          <TableCell className="text-right text-green-500">+{stock.purchasedToday.toLocaleString('en-IN', {maximumFractionDigits: 2})} L</TableCell>
+                          <TableCell className="text-right font-bold">{stock.currentStock.toLocaleString('en-IN', {maximumFractionDigits: 2})} L</TableCell>
                       </TableRow>
                   )
               })}
@@ -267,7 +262,7 @@ export default function DashboardPage() {
                 <CardContent>
                     <DipChart
                         tank={petrolTank}
-                        currentLitres={petrolStock.closing}
+                        currentLitres={petrolStock.currentStock}
                         fuelColor="hsl(var(--chart-1))"
                     />
                 </CardContent>
@@ -284,7 +279,7 @@ export default function DashboardPage() {
                 <CardContent>
                     <DipChart
                         tank={dieselTank}
-                        currentLitres={dieselStock.closing}
+                        currentLitres={dieselStock.currentStock}
                         fuelColor="hsl(var(--chart-2))"
                     />
                 </CardContent>
