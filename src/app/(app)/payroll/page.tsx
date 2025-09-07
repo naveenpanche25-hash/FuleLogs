@@ -18,8 +18,8 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table"
-import { payrollData, addPayrollTransaction, PayrollTransaction, staffData } from "@/lib/data"
-import { format } from "date-fns"
+import { payrollData, addPayrollTransaction, PayrollTransaction, staffData, AttendanceRecord, loadAttendance } from "@/lib/data"
+import { format, differenceInMilliseconds } from "date-fns"
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
@@ -32,7 +32,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { CalendarIcon } from "lucide-react";
+import { CalendarIcon, TrendingDown, TrendingUp, Wallet } from "lucide-react";
 import { Calendar } from "@/components/ui/calendar";
 import { cn } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
@@ -52,6 +52,14 @@ export default function PayrollPage() {
   const [newTransaction, setNewTransaction] = React.useState(initialNewTransactionState);
   const [selectedStaffId, setSelectedStaffId] = React.useState<string | null>(null);
 
+  // State for calculated salary summary
+  const [salarySummary, setSalarySummary] = React.useState({
+      totalHours: 0,
+      earnedSalary: 0,
+      totalPayments: 0,
+      pendingBalance: 0
+  });
+
   React.useEffect(() => {
     const savedData = localStorage.getItem("fuellog_payroll");
     if (savedData) {
@@ -64,6 +72,57 @@ export default function PayrollPage() {
         setTransactions(payrollData);
     }
   }, []);
+
+  const calculateBalance = (staffId: string, allTransactions: PayrollTransaction[], allAttendance: AttendanceRecord[]): number => {
+    const staffMember = staffData.find(s => s.id === staffId);
+    if (!staffMember) return 0;
+    
+    // Calculate total hours worked
+    const totalMilliseconds = allAttendance
+        .filter(a => a.staffId === staffId && a.clockOut)
+        .reduce((acc, a) => acc + differenceInMilliseconds(a.clockOut!, a.clockIn), 0);
+    const totalHours = totalMilliseconds / (1000 * 60 * 60);
+
+    const earnedSalary = totalHours * staffMember.hourlyRate;
+    
+    // Calculate total credits and debits from payroll transactions
+    const netTransactions = allTransactions
+        .filter(t => t.staffId === staffId)
+        .reduce((balance, t) => {
+            if (t.type === 'Overtime') {
+                return balance + t.amount;
+            } else if (t.type === 'Advance' || t.type === 'Deduction' || t.type === 'Payment' || t.type === 'Salary') {
+                return balance - t.amount;
+            }
+            return balance;
+        }, 0);
+
+    const finalBalance = earnedSalary + netTransactions;
+
+     // Update summary state if this is the selected staff
+    if (staffId === selectedStaffId) {
+        const totalPayments = allTransactions
+            .filter(t => t.staffId === staffId && (t.type === 'Payment' || t.type === 'Salary' || t.type === 'Advance'))
+            .reduce((sum, t) => sum + t.amount, 0);
+
+        setSalarySummary({
+            totalHours,
+            earnedSalary,
+            totalPayments,
+            pendingBalance: finalBalance
+        });
+    }
+    
+    return finalBalance;
+  }
+
+  React.useEffect(() => {
+      if (selectedStaffId) {
+          const attendanceRecords = loadAttendance();
+          calculateBalance(selectedStaffId, transactions, attendanceRecords);
+      }
+  }, [selectedStaffId, transactions]);
+
 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
     const { id, value } = e.target;
@@ -86,7 +145,7 @@ export default function PayrollPage() {
             ...newTransaction,
         };
         addPayrollTransaction(newEntry);
-        setTransactions(prev => [newEntry, ...prev]);
+        setTransactions(prev => [newEntry, ...prev].sort((a,b) => b.date.getTime() - a.date.getTime()));
         setNewTransaction(initialNewTransactionState); // Reset form
         toast({
             title: "Transaction Added",
@@ -101,17 +160,35 @@ export default function PayrollPage() {
     }
   }
 
-  const calculateBalance = (staffId: string): number => {
-    return transactions
-        .filter(t => t.staffId === staffId)
-        .reduce((balance, t) => {
-            if (t.type === 'Salary' || t.type === 'Overtime' || t.type === 'Payment') {
-                return balance + t.amount;
-            } else { // Advance or Deduction
-                return balance - t.amount;
+  const runningBalances = React.useMemo(() => {
+    const balances = new Map<string, number>();
+    const allAttendance = loadAttendance();
+    const sortedTransactions = [...transactions].sort((a, b) => a.date.getTime() - b.date.getTime());
+
+    staffData.forEach(staff => {
+        // Start with total earned salary
+        const totalMilliseconds = allAttendance
+            .filter(a => a.staffId === staff.id && a.clockOut)
+            .reduce((acc, a) => acc + differenceInMilliseconds(a.clockOut!, a.clockIn), 0);
+        const totalHours = totalMilliseconds / (1000 * 60 * 60);
+        let balance = totalHours * staff.hourlyRate;
+        
+        // Adjust for payroll transactions
+        sortedTransactions.forEach(txn => {
+            if (txn.staffId === staff.id) {
+                 if (txn.type === 'Overtime') {
+                    balance += txn.amount;
+                } else if (['Salary', 'Payment', 'Advance', 'Deduction'].includes(txn.type)) {
+                    balance -= txn.amount;
+                }
             }
-        }, 0);
-  }
+        });
+        balances.set(staff.id, balance);
+    });
+
+    return balances;
+  }, [transactions]);
+  
 
   const filteredTransactions = selectedStaffId ? transactions.filter(t => t.staffId === selectedStaffId) : transactions;
 
@@ -178,6 +255,33 @@ export default function PayrollPage() {
                 </form>
             </CardContent>
         </Card>
+
+        {selectedStaffId && (
+            <Card>
+                <CardHeader>
+                    <CardTitle>Salary Summary: {staffData.find(s=> s.id === selectedStaffId)?.name}</CardTitle>
+                    <CardDescription>Based on attendance records and payroll transactions.</CardDescription>
+                </CardHeader>
+                <CardContent className="grid grid-cols-1 md:grid-cols-3 gap-4 text-center">
+                    <div className="p-4 bg-muted rounded-lg">
+                        <p className="text-sm text-muted-foreground">Total Earned Salary</p>
+                        <p className="text-2xl font-bold">₹{salarySummary.earnedSalary.toLocaleString('en-IN', { maximumFractionDigits: 2 })}</p>
+                        <p className="text-xs text-muted-foreground">({salarySummary.totalHours.toFixed(2)} hours)</p>
+                    </div>
+                    <div className="p-4 bg-muted rounded-lg">
+                        <p className="text-sm text-muted-foreground">Total Paid</p>
+                        <p className="text-2xl font-bold text-green-600">₹{salarySummary.totalPayments.toLocaleString('en-IN', { maximumFractionDigits: 2 })}</p>
+                        <p className="text-xs text-muted-foreground">(Advances, Salary, Payments)</p>
+                    </div>
+                    <div className="p-4 bg-primary/10 rounded-lg">
+                        <p className="text-sm text-primary">Pending Balance</p>
+                        <p className="text-2xl font-bold text-primary">₹{salarySummary.pendingBalance.toLocaleString('en-IN', { maximumFractionDigits: 2 })}</p>
+                        <p className="text-xs text-muted-foreground">Amount to be paid</p>
+                    </div>
+                </CardContent>
+            </Card>
+        )}
+
         <Card>
             <CardHeader>
                 <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between">
@@ -188,7 +292,7 @@ export default function PayrollPage() {
                     <div className="mt-4 sm:mt-0 flex items-center gap-4">
                         <Label htmlFor="staffFilter" className="shrink-0">Filter by Staff</Label>
                          <Select value={selectedStaffId || 'all'} onValueChange={(val) => setSelectedStaffId(val === 'all' ? null : val)}>
-                            <SelectTrigger id="staffFilter" className="w-[200px]"><SelectValue /></SelectTrigger>
+                            <SelectTrigger id="staffFilter" className="w-[200px]"><SelectValue placeholder="All Staff" /></SelectTrigger>
                             <SelectContent>
                                 <SelectItem value="all">All Staff</SelectItem>
                                 {staffData.map(staff => (
@@ -208,13 +312,13 @@ export default function PayrollPage() {
                     <TableHead>Type</TableHead>
                     <TableHead>Description</TableHead>
                     <TableHead className="text-right">Amount</TableHead>
-                    <TableHead className="text-right">Balance</TableHead>
+                    <TableHead className="text-right">Net Balance</TableHead>
                     </TableRow>
                 </TableHeader>
                 <TableBody>
                     {filteredTransactions.sort((a, b) => b.date.getTime() - a.date.getTime()).map((txn) => {
-                       const isDebit = txn.type === 'Advance' || txn.type === 'Deduction';
-                       const balance = calculateBalance(txn.staffId);
+                       const isDebit = txn.type === 'Advance' || txn.type === 'Deduction' || txn.type === 'Payment' || txn.type === 'Salary';
+                       const balance = runningBalances.get(txn.staffId) ?? 0;
                        return (
                             <TableRow key={txn.id}>
                                 <TableCell>{format(txn.date, "dd/MM/yyyy")}</TableCell>
@@ -223,11 +327,12 @@ export default function PayrollPage() {
                                     <Badge variant={isDebit ? 'destructive' : 'secondary'}>{txn.type}</Badge>
                                 </TableCell>
                                 <TableCell>{txn.description}</TableCell>
-                                <TableCell className={`text-right font-medium ${isDebit ? 'text-red-500' : 'text-green-500'}`}>
-                                    {isDebit ? '-' : '+'}₹{txn.amount.toLocaleString('en-IN')}
+                                <TableCell className={`text-right font-medium flex items-center justify-end gap-1 ${isDebit ? 'text-red-500' : 'text-green-500'}`}>
+                                    {isDebit ? <TrendingDown className="h-4 w-4" /> : <TrendingUp className="h-4 w-4" />}
+                                    ₹{txn.amount.toLocaleString('en-IN')}
                                 </TableCell>
                                 <TableCell className={`text-right font-bold ${balance < 0 ? 'text-red-600' : 'text-green-600'}`}>
-                                    ₹{Math.abs(balance).toLocaleString('en-IN')} {balance < 0 ? 'Due' : 'Paid'}
+                                    ₹{Math.abs(balance).toLocaleString('en-IN', { maximumFractionDigits: 2 })} {balance < 0 ? 'Payable' : 'Due'}
                                 </TableCell>
                             </TableRow>
                        )

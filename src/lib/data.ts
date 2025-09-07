@@ -190,6 +190,7 @@ export type Staff = {
     email: string;
     phone: string;
     role: 'Admin' | 'Staff';
+    hourlyRate: number;
     shifts: {
         [key: string]: 'Morning' | 'Evening' | 'Night' | 'Off';
     }
@@ -351,11 +352,11 @@ if (typeof window !== 'undefined') {
 
 
 export const staffData: Staff[] = [
-    { id: 's0', name: 'Super Admin', email: 'admin@example.com', phone: '919000000000', role: 'Admin', shifts: { Mon: 'Off', Tue: 'Off', Wed: 'Off', Thu: 'Off', Fri: 'Off', Sat: 'Off', Sun: 'Off' } },
-    { id: 's1', name: 'John Doe', email: 'john.doe@example.com', phone: '919888888888', role: 'Staff', shifts: { Mon: 'Morning', Tue: 'Morning', Wed: 'Evening', Thu: 'Evening', Fri: 'Off', Sat: 'Off', Sun: 'Morning' } },
-    { id: 's2', name: 'Jane Smith', email: 'jane.smith@example.com', phone: '919777777777', role: 'Staff', shifts: { Mon: 'Evening', Tue: 'Evening', Wed: 'Off', Thu: 'Off', Fri: 'Morning', Sat: 'Morning', Sun: 'Evening' } },
-    { id: 's3', name: 'Mike Ross', email: 'mike.ross@example.com', phone: '919666666666', role: 'Staff', shifts: { Mon: 'Off', Tue: 'Off', Wed: 'Night', Thu: 'Night', Fri: 'Night', Sat: 'Night', Sun: 'Night' } },
-    { id: 's4', name: 'Rachel Zane', email: 'rachel.zane@example.com', phone: '919555555555', role: 'Admin', shifts: { Mon: 'Morning', Tue: 'Evening', Wed: 'Morning', Thu: 'Evening', Fri: 'Morning', Sat: 'Evening', Sun: 'Off' } },
+    { id: 's0', name: 'Super Admin', email: 'admin@example.com', phone: '919000000000', role: 'Admin', hourlyRate: 200, shifts: { Mon: 'Off', Tue: 'Off', Wed: 'Off', Thu: 'Off', Fri: 'Off', Sat: 'Off', Sun: 'Off' } },
+    { id: 's1', name: 'John Doe', email: 'john.doe@example.com', phone: '919888888888', role: 'Staff', hourlyRate: 100, shifts: { Mon: 'Morning', Tue: 'Morning', Wed: 'Evening', Thu: 'Evening', Fri: 'Off', Sat: 'Off', Sun: 'Morning' } },
+    { id: 's2', name: 'Jane Smith', email: 'jane.smith@example.com', phone: '919777777777', role: 'Staff', hourlyRate: 110, shifts: { Mon: 'Evening', Tue: 'Evening', Wed: 'Off', Thu: 'Off', Fri: 'Morning', Sat: 'Morning', Sun: 'Evening' } },
+    { id: 's3', name: 'Mike Ross', email: 'mike.ross@example.com', phone: '919666666666', role: 'Staff', hourlyRate: 105, shifts: { Mon: 'Off', Tue: 'Off', Wed: 'Night', Thu: 'Night', Fri: 'Night', Sat: 'Night', Sun: 'Night' } },
+    { id: 's4', name: 'Rachel Zane', email: 'rachel.zane@example.com', phone: '919555555555', role: 'Admin', hourlyRate: 250, shifts: { Mon: 'Morning', Tue: 'Evening', Wed: 'Morning', Thu: 'Evening', Fri: 'Morning', Sat: 'Evening', Sun: 'Off' } },
 ]
 
 export const nozzleData = [
