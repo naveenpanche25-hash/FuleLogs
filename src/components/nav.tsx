@@ -48,6 +48,8 @@ const navItems = {
 const reportItems = [
     { href: "/reports/daily-sales", label: "Daily Sales Record" },
     { href: "/reports/shift-summary", label: "Shift Summary" },
+    { href: "/reports/attendance", label: "Attendance Report" },
+    { href: "/reports/payroll", label: "Payroll Report" },
     { href: "/reports/expenses", label: "Expense Report" },
     { href: "/reports/oil-sales", label: "Oil Sales" },
 ]

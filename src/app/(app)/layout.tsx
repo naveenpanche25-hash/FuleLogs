@@ -39,7 +39,7 @@ export default function AppLayout({
 
   return (
     <SidebarProvider>
-      <Sidebar collapsible="icon" className="border-r border-sidebar-border">
+      <Sidebar collapsible="icon" className="border-r border-sidebar-border no-print">
         <AppNav />
         <SidebarRail />
       </Sidebar>

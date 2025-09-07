@@ -3,7 +3,7 @@
 "use client";
 
 import { usePathname } from "next/navigation";
-import { Bell, PlusCircle } from "lucide-react";
+import { Bell, PlusCircle, Printer } from "lucide-react";
 import Link from "next/link";
 
 import { SidebarTrigger } from "@/components/ui/sidebar";
@@ -21,16 +21,22 @@ import {
 const pageTitles: { [key: string]: string } = {
   "/dashboard": "Dashboard",
   "/shifts": "Shift Entry",
+  "/attendance": "Attendance",
   "/stock-update": "Stock Update",
   "/purchases": "Purchases",
   "/credit": "Credit Ledger",
   "/staff": "Staff Shifts",
+  "/payroll": "Payroll",
   "/customers": "Customers",
   "/settings": "Settings",
+  "/rates": "Rates",
+  "/oils": "Oils & Lubricants",
   "/reports/daily-sales": "Daily Sales Record",
   "/reports/shift-summary": "Shift Summary Report",
-  "/oils": "Oils & Lubricants",
   "/reports/oil-sales": "Oil Sales Report",
+  "/reports/expenses": "Expense Report",
+  "/reports/attendance": "Attendance Report",
+  "/reports/payroll": "Payroll Report",
 };
 
 export function AppHeader() {
@@ -38,12 +44,18 @@ export function AppHeader() {
   const title = pageTitles[pathname] || "FuelLog";
 
   return (
-    <header className="sticky top-0 z-10 flex h-16 items-center gap-4 border-b bg-background/80 px-4 backdrop-blur-lg lg:px-6">
+    <header className="sticky top-0 z-10 flex h-16 items-center gap-4 border-b bg-background/80 px-4 backdrop-blur-lg lg:px-6 no-print">
       <SidebarTrigger className="md:hidden" />
       <div className="flex-1">
         <h1 className="text-xl font-semibold tracking-tight">{title}</h1>
       </div>
       <div className="flex items-center gap-2">
+        {pathname.startsWith('/reports/') && (
+            <Button size="sm" variant="outline" onClick={() => window.print()}>
+                <Printer className="mr-2 size-4" />
+                Print / Save PDF
+            </Button>
+        )}
         <Button size="sm" className="hidden sm:flex" asChild>
             <Link href="/shifts">
                 <PlusCircle className="mr-2 size-4" />
