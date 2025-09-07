@@ -53,6 +53,7 @@ const reportItems = [
     { href: "/reports/credit", label: "Credit Report" },
     { href: "/reports/expenses", label: "Expense Report" },
     { href: "/reports/oil-sales", label: "Oil Sales" },
+    { href: "/reports/purchases", label: "Purchases" },
 ]
 
 export function AppNav() {

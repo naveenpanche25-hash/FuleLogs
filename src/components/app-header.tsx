@@ -37,6 +37,7 @@ const pageTitles: { [key: string]: string } = {
   "/reports/daily-sales": "Daily Sales Record",
   "/reports/shift-summary": "Shift Summary Report",
   "/reports/oil-sales": "Oil Sales Report",
+  "/reports/purchases": "Fuel Purchase Report",
   "/reports/expenses": "Expense Report",
   "/reports/attendance": "Attendance Report",
   "/reports/payroll": "Payroll Report",

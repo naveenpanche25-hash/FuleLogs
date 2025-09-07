@@ -3,7 +3,7 @@
 import jsPDF from "jspdf";
 import autoTable from "jspdf-autotable";
 import { format } from "date-fns";
-import { ShiftReport } from "./data";
+import { ShiftReport, Purchase } from "./data";
 
 export type CreditReportData = {
     pumpName: string;
@@ -478,4 +478,50 @@ export const generateOilSalesReportPdf = (data: OilSalesReportData) => {
         }
     });
     doc.save(`oil-sales-report-${format(new Date(), 'yyyy-MM-dd')}.pdf`);
+}
+
+// --- Purchase Report ---
+export type PurchaseReportData = {
+    pumpName: string;
+    reportDate: Date;
+    purchases: Purchase[];
+    totalAmount: number;
+}
+export const generatePurchaseReportPdf = (data: PurchaseReportData) => {
+    const doc = new jsPDF();
+    const pageWidth = doc.internal.pageSize.width || doc.internal.pageSize.getWidth();
+
+    doc.setFontSize(16);
+    doc.setFont("helvetica", "bold");
+    doc.text(data.pumpName, pageWidth / 2, 15, { align: 'center' });
+    doc.setFontSize(11);
+    doc.setFont("helvetica", "normal");
+    doc.text("Fuel Purchase Report", pageWidth / 2, 21, { align: 'center' });
+    doc.setFontSize(10);
+    doc.text(`Report Date: ${format(data.reportDate, "dd/MM/yyyy")}`, 14, 28);
+    doc.text(`Total Amount: ${formatCurrencyForPdf(data.totalAmount)}`, pageWidth - 14, 28, { align: 'right' });
+
+    autoTable(doc, {
+        startY: 32,
+        theme: 'grid',
+        head: [['Invoice #', 'Unloading Date', 'Supplier', 'Fuel Type', 'Quantity (L)', 'Amount']],
+        body: data.purchases.map((p: Purchase) => [
+            p.invoice,
+            format(p.unloadingDate, "dd/MM/yyyy"),
+            p.supplier,
+            p.fuelType,
+            p.quantity.toLocaleString('en-IN'),
+            formatCurrencyForPdf(p.amount),
+        ]),
+        foot: [
+            [{ content: 'Total Amount', colSpan: 5, styles: { halign: 'right', fontStyle: 'bold' } }, { content: formatCurrencyForPdf(data.totalAmount), styles: { halign: 'right', fontStyle: 'bold' } }]
+        ],
+        headStyles: { fillColor: [22, 160, 133], textColor: 255 },
+        footStyles: { fillColor: [240, 240, 240], textColor: 0 },
+        columnStyles: { 
+            4: { halign: 'right' },
+            5: { halign: 'right' } 
+        }
+    });
+    doc.save(`purchase-report-${format(new Date(), 'yyyy-MM-dd')}.pdf`);
 }
