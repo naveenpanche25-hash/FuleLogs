@@ -113,7 +113,7 @@ export default function PayrollReportPage() {
   }, [filteredSummaries])
 
   return (
-    <Card className="printable-card">
+    <Card>
       <CardHeader>
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between">
           <div>
@@ -122,7 +122,7 @@ export default function PayrollReportPage() {
               A summary of salary, payments, and balances for all staff.
             </CardDescription>
           </div>
-          <div className="mt-4 sm:mt-0 flex items-center gap-4 no-print">
+          <div className="mt-4 sm:mt-0 flex items-center gap-4">
             <Label htmlFor="staffFilter" className="shrink-0">
               Filter by Staff
             </Label>
@@ -163,7 +163,7 @@ export default function PayrollReportPage() {
             </CardContent>
         </Card>
       </CardHeader>
-      <CardContent className="printable-card-content">
+      <CardContent>
         <Table>
           <TableHeader>
             <TableRow>

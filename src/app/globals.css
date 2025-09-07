@@ -93,19 +93,13 @@
     -webkit-print-color-adjust: exact;
     print-color-adjust: exact;
   }
-  .no-print {
+  
+  header, [data-sidebar="sidebar"] {
     display: none !important;
   }
+
   main {
     padding: 0 !important;
-    min-height: 0 !important;
-  }
-  .printable-card {
-    border: none !important;
-    box-shadow: none !important;
-    padding: 0 !important;
-  }
-  .printable-card-content {
-     padding: 0 !important;
+    min-height: auto !important;
   }
 }

@@ -57,7 +57,7 @@ export default function AttendanceReportPage() {
   }, [filteredAttendance]);
 
   return (
-    <Card className="printable-card">
+    <Card>
       <CardHeader>
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between">
             <div>
@@ -66,7 +66,7 @@ export default function AttendanceReportPage() {
                 A detailed log of all staff attendance records.
                 </CardDescription>
             </div>
-            <div className="mt-4 sm:mt-0 flex items-center gap-4 no-print">
+            <div className="mt-4 sm:mt-0 flex items-center gap-4">
                 <Label htmlFor="staffFilter" className="shrink-0">Filter by Staff</Label>
                     <Select value={selectedStaffId || 'all'} onValueChange={(val) => setSelectedStaffId(val === 'all' ? null : val)}>
                     <SelectTrigger id="staffFilter" className="w-[200px]"><SelectValue placeholder="All Staff" /></SelectTrigger>
@@ -84,7 +84,7 @@ export default function AttendanceReportPage() {
             <p className="text-2xl font-bold">{totalHours}</p>
         </div>
       </CardHeader>
-      <CardContent className="printable-card-content">
+      <CardContent>
         <Table>
           <TableHeader>
             <TableRow>
