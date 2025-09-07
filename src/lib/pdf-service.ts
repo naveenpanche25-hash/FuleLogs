@@ -34,22 +34,22 @@ export const generateCreditReportPdf = (data: CreditReportData) => {
 
     // Report Header
     doc.setFontSize(18);
-    doc.text(data.pumpName, 14, 22);
+    doc.text(data.pumpName, 14, 20);
     doc.setFontSize(11);
-    doc.text("Customer Credit Report", 14, 30);
+    doc.text("Customer Credit Report", 14, 28);
     doc.setFontSize(10);
-    doc.text(`Report Date: ${format(data.reportDate, "dd/MM/yyyy")}`, 14, 35);
+    doc.text(`Report Date: ${format(data.reportDate, "dd/MM/yyyy")}`, 14, 33);
     
     // Customer Details
-    doc.text(`Customer: ${data.customerName}`, 14, 45);
+    doc.text(`Customer: ${data.customerName}`, 14, 40);
     doc.setFont("helvetica", "bold");
-    doc.text(`Total Pending Balance: ${formatCurrencyForPdf(data.totalPending)}`, doc.internal.pageSize.width - 14, 50, { align: 'right' });
+    doc.text(`Total Pending Balance: ${formatCurrencyForPdf(data.totalPending)}`, doc.internal.pageSize.width - 14, 45, { align: 'right' });
     doc.setFont("helvetica", "normal");
 
 
     // Table
     autoTable(doc, {
-        startY: 60,
+        startY: 50,
         head: [['Date', 'Particulars', 'Type', 'Credit (Dr)', 'Debit (Cr)', 'Balance']],
         body: data.transactions.map(txn => [
             format(txn.date, "dd/MM/yyyy"),
@@ -109,19 +109,19 @@ export const generateDailySalesReportPdf = (data: DailySalesReportData) => {
     
     // Header
     doc.setFontSize(18);
-    doc.text(data.pumpName, 14, 22);
+    doc.text(data.pumpName, 14, 20);
     doc.setFontSize(11);
-    doc.text("Daily Sales Record", 14, 30);
+    doc.text("Daily Sales Record", 14, 28);
     doc.setFontSize(10);
-    doc.text(`Report Date: ${format(data.reportDate, "dd/MM/yyyy")}`, 14, 35);
+    doc.text(`Report Date: ${format(data.reportDate, "dd/MM/yyyy")}`, 14, 33);
     
     // Petrol Table
     let cumulativeSalesPetrol = 0;
     let cumulativeVariationPetrol = 0;
     doc.setFontSize(12);
-    doc.text("Petrol Sales", 14, 50);
+    doc.text("Petrol Sales", 14, 42);
     autoTable(doc, {
-        startY: 55,
+        startY: 47,
         head: [['Date', 'Opening Dip (mm)', 'Opening Stock', 'Receipt', 'Total', 'Closing', 'Sale by Dip', 'Sale by Meter', 'Testing', 'Net Sale', 'Cum. Sales', 'Variation', 'Cum. Var.']],
         body: data.petrolData.map(record => {
             const totalStock = record.openingStock + record.receipt;
@@ -211,13 +211,13 @@ export const generateShiftSummaryReportPdf = (data: ShiftSummaryReportData) => {
     const doc = new jsPDF();
     
     doc.setFontSize(18);
-    doc.text(data.pumpName, 14, 22);
+    doc.text(data.pumpName, 14, 20);
     doc.setFontSize(11);
-    doc.text("Shift Summary Report", 14, 30);
+    doc.text("Shift Summary Report", 14, 28);
     doc.setFontSize(10);
-    doc.text(`Report Date: ${format(data.reportDate, "dd/MM/yyyy")}`, 14, 35);
+    doc.text(`Report Date: ${format(data.reportDate, "dd/MM/yyyy")}`, 14, 33);
     
-    let startY = 45;
+    let startY = 40;
 
     data.reports.forEach((report, index) => {
         if (startY > 250) { // Check if there's enough space for the next report
@@ -273,7 +273,7 @@ export const generateShiftSummaryReportPdf = (data: ShiftSummaryReportData) => {
                 startY = hookData.cursor?.y || startY;
             }
         });
-        startY = (doc as any).lastAutoTable.finalY + 15;
+        startY = (doc as any).lastAutoTable.finalY + 10;
     });
 
     doc.save(`shift-summary-report-${format(new Date(), 'yyyy-MM-dd')}.pdf`);
@@ -290,14 +290,14 @@ export type AttendanceReportData = {
 export const generateAttendanceReportPdf = (data: AttendanceReportData) => {
     const doc = new jsPDF();
     doc.setFontSize(18);
-    doc.text(data.pumpName, 14, 22);
+    doc.text(data.pumpName, 14, 20);
     doc.setFontSize(11);
-    doc.text("Attendance Report", 14, 30);
+    doc.text("Attendance Report", 14, 28);
     doc.setFontSize(10);
-    doc.text(`Total Hours: ${data.totalHours}`, 14, 40);
+    doc.text(`Total Hours: ${data.totalHours}`, 14, 35);
 
     autoTable(doc, {
-        startY: 50,
+        startY: 40,
         head: [['Date', 'Staff Name', 'Clock In', 'Clock Out', 'Total Hours']],
         body: data.records.map(r => [
             format(new Date(r.date), "PPP"),
@@ -324,12 +324,12 @@ export type PayrollReportData = {
 export const generatePayrollReportPdf = (data: PayrollReportData) => {
     const doc = new jsPDF();
     doc.setFontSize(18);
-    doc.text(data.pumpName, 14, 22);
+    doc.text(data.pumpName, 14, 20);
     doc.setFontSize(11);
-    doc.text("Payroll Summary Report", 14, 30);
+    doc.text("Payroll Summary Report", 14, 28);
 
     autoTable(doc, {
-        startY: 40,
+        startY: 35,
         head: [['Staff Name', 'Total Hours', 'Earned Salary', 'Total Paid', 'Pending Balance']],
         body: data.summaries.map(s => [
             s.name,
@@ -366,14 +366,14 @@ export type ExpenseReportData = {
 export const generateExpenseReportPdf = (data: ExpenseReportData) => {
     const doc = new jsPDF();
     doc.setFontSize(18);
-    doc.text(data.pumpName, 14, 22);
+    doc.text(data.pumpName, 14, 20);
     doc.setFontSize(11);
-    doc.text("Expense Report", 14, 30);
+    doc.text("Expense Report", 14, 28);
     doc.setFontSize(10);
-    doc.text(`Total Expenses: ${formatCurrencyForPdf(data.totalExpenses)}`, doc.internal.pageSize.width - 14, 40, { align: 'right' });
+    doc.text(`Total Expenses: ${formatCurrencyForPdf(data.totalExpenses)}`, doc.internal.pageSize.width - 14, 35, { align: 'right' });
 
     autoTable(doc, {
-        startY: 50,
+        startY: 40,
         head: [['Date', 'Shift', 'Staff Name', 'Description', 'Amount']],
         body: data.expenses.map(e => [
             format(e.date, "dd/MM/yyyy"),
@@ -404,14 +404,14 @@ export type OilSalesReportData = {
 export const generateOilSalesReportPdf = (data: OilSalesReportData) => {
     const doc = new jsPDF();
     doc.setFontSize(18);
-    doc.text(data.pumpName, 14, 22);
+    doc.text(data.pumpName, 14, 20);
     doc.setFontSize(11);
-    doc.text("Oil & Lubricant Sales Report", 14, 30);
+    doc.text("Oil & Lubricant Sales Report", 14, 28);
     doc.setFontSize(10);
-    doc.text(`Total Sales: ${formatCurrencyForPdf(data.totalAmount)}`, doc.internal.pageSize.width - 14, 40, { align: 'right' });
+    doc.text(`Total Sales: ${formatCurrencyForPdf(data.totalAmount)}`, doc.internal.pageSize.width - 14, 35, { align: 'right' });
 
     autoTable(doc, {
-        startY: 50,
+        startY: 40,
         head: [['Date', 'Shift', 'Staff Name', 'Product', 'Qty', 'Payment', 'Amount']],
         body: data.sales.map(s => [
             format(s.date, "dd/MM/yyyy"),
