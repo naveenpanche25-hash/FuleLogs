@@ -19,13 +19,21 @@ import {
 } from "@/components/ui/table"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
-import { Credit, creditData as initialCreditData } from "@/lib/data"
+import { Credit, creditData as initialCreditData, customerData } from "@/lib/data"
 import { format } from "date-fns"
 import { MessageCircle, MessageSquare } from "lucide-react"
 import Link from "next/link"
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Label } from "@/components/ui/label";
+
+const formatCurrency = (value: number) => {
+    return value.toLocaleString('en-IN', { style: 'currency', currency: 'INR' });
+}
+
 
 export default function CreditPage() {
     const [creditData, setCreditData] = React.useState<Credit[]>([]);
+    const [selectedCustomer, setSelectedCustomer] = React.useState<string | null>(null);
 
     React.useEffect(() => {
         // In a real app, this would be an API call.
@@ -43,13 +51,44 @@ export default function CreditPage() {
         }
     }, []);
 
+    const filteredCreditData = React.useMemo(() => {
+        if (!selectedCustomer) return creditData;
+        return creditData.filter(c => c.customer === selectedCustomer);
+    }, [creditData, selectedCustomer]);
+
+    const totalCredit = React.useMemo(() => {
+        return filteredCreditData
+            .filter(c => c.status === 'Unpaid')
+            .reduce((acc, c) => acc + c.amount, 0);
+    }, [filteredCreditData]);
+
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>Credit Ledger</CardTitle>
-        <CardDescription>
-          Tracking of all credit sales and payment statuses.
-        </CardDescription>
+    <Card id="report-content">
+      <CardHeader className="report-header">
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between">
+            <div>
+                <CardTitle>Credit Ledger</CardTitle>
+                <CardDescription>
+                Tracking of all credit sales and payment statuses.
+                </CardDescription>
+            </div>
+            <div className="mt-4 sm:mt-0 flex items-center gap-4">
+                <Label htmlFor="customerFilter" className="shrink-0">Filter by Customer</Label>
+                    <Select value={selectedCustomer || 'all'} onValueChange={(val) => setSelectedCustomer(val === 'all' ? null : val)}>
+                    <SelectTrigger id="customerFilter" className="w-[200px]"><SelectValue placeholder="All Customers" /></SelectTrigger>
+                    <SelectContent>
+                        <SelectItem value="all">All Customers</SelectItem>
+                        {customerData.map(customer => (
+                            <SelectItem key={customer.id} value={customer.name}>{customer.name}</SelectItem>
+                        ))}
+                    </SelectContent>
+                </Select>
+            </div>
+        </div>
+         <div className="pt-4">
+            <p className="text-sm text-muted-foreground">Total Unpaid Credit</p>
+            <p className="text-2xl font-bold">{formatCurrency(totalCredit)}</p>
+        </div>
       </CardHeader>
       <CardContent>
         <Table>
@@ -64,7 +103,7 @@ export default function CreditPage() {
             </TableRow>
           </TableHeader>
           <TableBody>
-            {creditData.map((credit) => {
+            {filteredCreditData.map((credit) => {
               const reminderMessage = `Dear ${credit.customer}, this is a friendly reminder that your payment of ₹${credit.amount.toLocaleString('en-IN')} is due. Thank you!`;
               const whatsappUrl = `https://wa.me/${credit.phone}?text=${encodeURIComponent(reminderMessage)}`;
               const smsUrl = `sms:${credit.phone}?body=${encodeURIComponent(reminderMessage)}`;

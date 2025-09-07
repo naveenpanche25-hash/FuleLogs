@@ -51,6 +51,8 @@ export function AppHeader() {
     saveAsPdf('report-content', `${reportTitle}-report.pdf`);
   };
 
+  const isReportPage = pathname.startsWith('/reports/') || pathname === '/credit';
+
   return (
     <header className="sticky top-0 z-10 flex h-16 items-center gap-4 border-b bg-background/80 px-4 backdrop-blur-lg lg:px-6">
       <SidebarTrigger className="md:hidden" />
@@ -58,7 +60,7 @@ export function AppHeader() {
         <h1 className="text-xl font-semibold tracking-tight">{title}</h1>
       </div>
       <div className="flex items-center gap-2">
-        {pathname.startsWith('/reports/') && (
+        {isReportPage && (
             <Button size="sm" variant="outline" onClick={handleSavePdf}>
                 <FileDown className="mr-2 size-4" />
                 Save as PDF
