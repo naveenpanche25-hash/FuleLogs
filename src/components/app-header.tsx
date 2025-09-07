@@ -38,6 +38,7 @@ const pageTitles: { [key: string]: string } = {
   "/reports/expenses": "Expense Report",
   "/reports/attendance": "Attendance Report",
   "/reports/payroll": "Payroll Report",
+  "/reports/credit": "Credit Report",
 };
 
 export function AppHeader() {

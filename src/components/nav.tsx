@@ -50,6 +50,7 @@ const reportItems = [
     { href: "/reports/shift-summary", label: "Shift Summary" },
     { href: "/reports/attendance", label: "Attendance Report" },
     { href: "/reports/payroll", label: "Payroll Report" },
+    { href: "/reports/credit", label: "Credit Report" },
     { href: "/reports/expenses", label: "Expense Report" },
     { href: "/reports/oil-sales", label: "Oil Sales" },
 ]
