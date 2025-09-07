@@ -72,12 +72,6 @@ export function AppHeader() {
                 Save as PDF
             </Button>
         )}
-        <Button size="sm" className="hidden sm:flex" asChild>
-            <Link href="/shifts">
-                <PlusCircle className="mr-2 size-4" />
-                New Entry
-            </Link>
-        </Button>
         <DropdownMenu>
             <DropdownMenuTrigger asChild>
                 <Button variant="ghost" size="icon" className="relative">
