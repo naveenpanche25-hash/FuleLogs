@@ -13,9 +13,8 @@ import { Button } from "@/components/ui/button"
 import { useAuth } from "@/context/auth-context";
 import { useToast } from "@/hooks/use-toast";
 import { AttendanceRecord, loadAttendance, saveAttendance, staffData } from "@/lib/data";
-import { format } from "date-fns";
+import { format, differenceInHours, differenceInMinutes } from "date-fns";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { differenceInHours, differenceInMinutes } from "date-fns/esm";
 import { Badge } from "@/components/ui/badge";
 
 export default function AttendancePage() {
@@ -168,4 +167,3 @@ export default function AttendancePage() {
     </div>
   );
 }
-
