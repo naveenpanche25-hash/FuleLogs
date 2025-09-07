@@ -179,9 +179,10 @@ export type Credit = {
     date: Date;
     customer: string;
     phone?: string;
-    fuelType: 'Petrol' | 'Diesel' | 'Oil';
+    fuelType: string;
     amount: number;
     status: 'Paid' | 'Unpaid';
+    type?: 'Credit' | 'Payment';
 }
 
 export type Staff = {
@@ -326,9 +327,10 @@ if (typeof window !== 'undefined') {
 
 
 export const initialCreditData: Credit[] = [
-    { id: 'c1', date: new Date(2023, 4, 1), customer: 'Local Transport Co.', phone: '919876543210', fuelType: 'Diesel', amount: 5000, status: 'Unpaid' },
-    { id: 'c2', date: new Date(2023, 4, 1), customer: 'City Cabs', phone: '919123456789', fuelType: 'Petrol', amount: 3000, status: 'Paid' },
-    { id: 'c3', date: new Date(2023, 4, 2), customer: 'Krishna Travels', phone: '919988776655', fuelType: 'Diesel', amount: 7500, status: 'Unpaid' },
+    { id: 'c1', date: new Date(2023, 4, 1), customer: 'Local Transport Co.', phone: '919876543210', fuelType: 'Diesel', amount: 5000, status: 'Unpaid', type: 'Credit' },
+    { id: 'c2', date: new Date(2023, 4, 1), customer: 'City Cabs', phone: '919123456789', fuelType: 'Petrol', amount: 3000, status: 'Paid', type: 'Credit' },
+    { id: 'c2p', date: new Date(2023, 4, 5), customer: 'City Cabs', phone: '919123456789', fuelType: 'Payment Received', amount: 3000, status: 'Paid', type: 'Payment' },
+    { id: 'c3', date: new Date(2023, 4, 2), customer: 'Krishna Travels', phone: '919988776655', fuelType: 'Diesel', amount: 7500, status: 'Unpaid', type: 'Credit' },
 ]
 
 export let creditData: Credit[] = [...initialCreditData];

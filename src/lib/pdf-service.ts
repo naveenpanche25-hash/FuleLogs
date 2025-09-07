@@ -1,15 +1,27 @@
 
+
 import jsPDF from "jspdf";
 import autoTable from "jspdf-autotable";
 import { format } from "date-fns";
-import { Credit } from "./data";
 
-type CreditReportData = {
+export type CreditReportData = {
     pumpName: string;
     reportDate: Date;
     customerName: string;
     totalPending: number;
-    transactions: Credit[];
+    transactions: (CreditReportTransaction & {
+        balance: number;
+        credit: number;
+        debit: number;
+    })[];
+}
+
+export type CreditReportTransaction = {
+    id: string;
+    date: Date;
+    fuelType: string; // Particulars
+    amount: number;
+    type?: 'Credit' | 'Payment';
 }
 
 const formatCurrency = (value: number) => {
@@ -37,18 +49,25 @@ export const generateCreditReportPdf = (data: CreditReportData) => {
     // Table
     autoTable(doc, {
         startY: 60,
-        head: [['Date', 'Fuel/Product', 'Amount', 'Status']],
+        head: [['Date', 'Particulars', 'Type', 'Credit (Dr)', 'Debit (Cr)', 'Balance']],
         body: data.transactions.map(txn => [
             format(txn.date, "dd/MM/yyyy"),
             txn.fuelType,
-            formatCurrency(txn.amount),
-            txn.status
+            txn.type,
+            txn.credit > 0 ? formatCurrency(txn.credit) : '-',
+            txn.debit > 0 ? formatCurrency(txn.debit) : '-',
+            formatCurrency(txn.balance)
         ]),
+        foot: [
+            [{ content: 'Total Pending Balance', colSpan: 5, styles: { halign: 'right', fontStyle: 'bold' } }, { content: formatCurrency(data.totalPending), styles: { halign: 'right', fontStyle: 'bold' } }]
+        ],
         headStyles: { fillColor: [41, 128, 185], textColor: 255 },
+        footStyles: { fillColor: [230, 230, 230], textColor: 0 },
         styles: { fontSize: 10 },
         columnStyles: {
-            2: { halign: 'right' },
-            3: { halign: 'center' }
+            3: { halign: 'right' },
+            4: { halign: 'right' },
+            5: { halign: 'right' }
         }
     });
 
@@ -60,5 +79,5 @@ export const generateCreditReportPdf = (data: CreditReportData) => {
         doc.text(`Page ${i} of ${pageCount}`, doc.internal.pageSize.width / 2, 287, { align: 'center' });
     }
 
-    doc.save(`credit-report-${data.customerName.replace(/\s+/g, '-')}.pdf`);
+    doc.save(`credit-report-${data.customerName.replace(/\s+/g, '-')}-${format(new Date(), 'yyyy-MM-dd')}.pdf`);
 }

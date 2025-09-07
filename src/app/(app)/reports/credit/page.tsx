@@ -8,6 +8,7 @@ import {
   CardDescription,
   CardHeader,
   CardTitle,
+  CardFooter,
 } from "@/components/ui/card";
 import {
   Table,
@@ -23,7 +24,7 @@ import { format } from "date-fns";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Label } from "@/components/ui/label";
 import { useSettings } from "@/context/settings-context";
-import { generateCreditReportPdf } from "@/lib/pdf-service";
+import { generateCreditReportPdf, CreditReportData } from "@/lib/pdf-service";
 
 const formatCurrency = (value: number) => {
     return value.toLocaleString('en-IN', { style: 'currency', currency: 'INR' });
@@ -48,22 +49,47 @@ export default function CreditReportPage() {
     }, []);
 
     React.useEffect(() => {
-        if(customerData.length > 0) {
+        if(customerData.length > 0 && !selectedCustomer) {
             setSelectedCustomer(customerData[0].name);
         }
-    }, []);
+    }, [selectedCustomer]);
+
+    const { transactions, totalBalance } = React.useMemo(() => {
+        if (!selectedCustomer) return { transactions: [], totalBalance: 0 };
+        
+        const customerTransactions = creditData
+            .filter(c => c.customer === selectedCustomer)
+            .sort((a, b) => a.date.getTime() - b.date.getTime());
+
+        let balance = 0;
+        const transactionsWithBalance = customerTransactions.map(t => {
+            const credit = t.type === 'Credit' ? t.amount : 0;
+            const debit = t.type === 'Payment' ? t.amount : 0;
+            balance += credit - debit;
+            return {
+                ...t,
+                credit,
+                debit,
+                balance
+            }
+        })
+        
+        return { transactions: transactionsWithBalance.reverse(), totalBalance: balance };
+    }, [creditData, selectedCustomer]);
+
 
     // Custom event listener for PDF generation
     React.useEffect(() => {
         const handleGeneratePdf = () => {
-            if (filteredCreditData.length > 0 && selectedCustomer) {
-                generateCreditReportPdf({
+            if (transactions.length > 0 && selectedCustomer) {
+                 const reportData: CreditReportData = {
                     pumpName: settings.pumpName,
                     reportDate: new Date(),
                     customerName: selectedCustomer,
-                    totalPending: totalUnpaid,
-                    transactions: filteredCreditData
-                });
+                    totalPending: totalBalance,
+                    transactions: transactions
+                };
+                generateCreditReportPdf(reportData);
             }
         };
 
@@ -71,19 +97,8 @@ export default function CreditReportPage() {
         return () => {
             window.removeEventListener('generate-credit-report-pdf', handleGeneratePdf);
         };
-    }, [selectedCustomer, creditData, settings]); // Re-attach listener if data changes
+    }, [selectedCustomer, transactions, totalBalance, settings]); 
 
-    const filteredCreditData = React.useMemo(() => {
-        if (!selectedCustomer) return [];
-        return creditData.filter(c => c.customer === selectedCustomer)
-            .sort((a, b) => b.date.getTime() - a.date.getTime());
-    }, [creditData, selectedCustomer]);
-
-    const totalUnpaid = React.useMemo(() => {
-        return filteredCreditData
-            .filter(c => c.status === 'Unpaid')
-            .reduce((acc, c) => acc + c.amount, 0);
-    }, [filteredCreditData]);
 
   return (
     <Card id="report-content">
@@ -107,47 +122,53 @@ export default function CreditReportPage() {
                 </Select>
             </div>
         </div>
-        {selectedCustomer && (
-            <div className="pt-4">
-                <p className="text-sm text-muted-foreground">Total Pending Balance for {selectedCustomer}</p>
-                <p className="text-2xl font-bold text-destructive">{formatCurrency(totalUnpaid)}</p>
-            </div>
-        )}
       </CardHeader>
       <CardContent>
         <Table>
           <TableHeader>
             <TableRow>
               <TableHead>Date</TableHead>
-              <TableHead>Fuel Type</TableHead>
-              <TableHead className="text-right">Amount</TableHead>
-              <TableHead className="text-center">Status</TableHead>
+              <TableHead>Particulars</TableHead>
+              <TableHead>Type</TableHead>
+              <TableHead className="text-right">Credit (Dr)</TableHead>
+              <TableHead className="text-right">Debit (Cr)</TableHead>
+              <TableHead className="text-right">Balance</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
-            {filteredCreditData.length === 0 ? (
+            {transactions.length === 0 ? (
                 <TableRow>
-                    <TableCell colSpan={4} className="text-center h-24">
+                    <TableCell colSpan={6} className="text-center h-24">
                         {selectedCustomer ? `No credit history found for ${selectedCustomer}.` : 'Please select a customer.'}
                     </TableCell>
                 </TableRow>
             ) : (
-                filteredCreditData.map((credit) => (
-                    <TableRow key={credit.id}>
-                    <TableCell>{format(credit.date, "dd/MM/yyyy")}</TableCell>
-                    <TableCell>{credit.fuelType}</TableCell>
-                    <TableCell className="text-right font-medium">₹{credit.amount.toLocaleString('en-IN')}</TableCell>
-                    <TableCell className="text-center">
-                        <Badge variant={credit.status === 'Paid' ? 'secondary' : 'destructive'}>
-                        {credit.status}
-                        </Badge>
-                    </TableCell>
+                transactions.map((txn) => (
+                    <TableRow key={txn.id}>
+                        <TableCell>{format(txn.date, "dd/MM/yyyy")}</TableCell>
+                        <TableCell>{txn.fuelType}</TableCell>
+                        <TableCell>
+                            <Badge variant={txn.type === 'Credit' ? 'destructive' : 'secondary'}>
+                                {txn.type}
+                            </Badge>
+                        </TableCell>
+                        <TableCell className="text-right font-medium">{txn.credit > 0 ? formatCurrency(txn.credit) : '-'}</TableCell>
+                        <TableCell className="text-right font-medium text-green-600">{txn.debit > 0 ? formatCurrency(txn.debit) : '-'}</TableCell>
+                        <TableCell className="text-right font-bold">{formatCurrency(txn.balance)}</TableCell>
                     </TableRow>
                 ))
             )}
           </TableBody>
         </Table>
       </CardContent>
+      {selectedCustomer && (
+            <CardFooter className="justify-end bg-muted/50 p-4 font-bold">
+                <div className="flex items-center gap-4">
+                    <span>Total Pending Balance:</span>
+                    <span className="text-lg text-destructive">{formatCurrency(totalBalance)}</span>
+                </div>
+            </CardFooter>
+        )}
     </Card>
   )
 }
