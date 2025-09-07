@@ -52,10 +52,20 @@ const oilSaleSchema = z.object({
     customerName: z.string().optional(),
 });
 
-const depositSchema = z.object({
-    customerName: z.string(),
-    amount: z.coerce.number(),
+export const depositSchema = z.object({
+    type: z.enum(['Customer', 'General']),
+    customerName: z.string().optional(),
+    description: z.string().optional(),
+    amount: z.coerce.number().min(1, "Amount must be > 0."),
+}).refine(data => {
+    if (data.type === 'Customer') return !!data.customerName;
+    if (data.type === 'General') return !!data.description;
+    return false;
+}, {
+    message: "Customer or description is required based on type.",
+    path: ["customerName"], // You can point to a general path or a specific one
 });
+
 
 const shiftFormSchema = z.object({
   date: z.date(),

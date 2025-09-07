@@ -38,7 +38,7 @@ import { cn } from "@/lib/utils";
 import { CalendarIcon, Fuel, IndianRupee, PlusCircle, Trash2 } from "lucide-react";
 import { format } from "date-fns";
 import { useToast } from "@/hooks/use-toast";
-import { staffData, nozzleData, customerData, oilData, addShiftReport, ShiftReport, calculateVolumeFromDip, Tanks, creditSaleSchema, addCreditEntries, Credit } from "@/lib/data";
+import { staffData, nozzleData, customerData, oilData, addShiftReport, ShiftReport, calculateVolumeFromDip, Tanks, creditSaleSchema, addCreditEntries, Credit, depositSchema } from "@/lib/data";
 import { Separator } from "@/components/ui/separator";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { useAuth } from "@/context/auth-context";
@@ -83,11 +83,6 @@ const oilSaleSchema = z.object({
 }, {
     message: "Customer is required for credit sales.",
     path: ["customerName"],
-});
-
-const depositSchema = z.object({
-    customerName: z.string().min(1, "Customer Name is required."),
-    amount: z.coerce.number().min(1, "Amount must be > 0."),
 });
 
 
@@ -531,47 +526,79 @@ function ShiftFormContents() {
                 
                 <Card>
                     <CardHeader>
-                        <CardTitle>Cash Deposits from Customers</CardTitle>
-                        <CardDescription>Log any cash received from credit customers to settle their outstanding balance.</CardDescription>
+                        <CardTitle>Cash Deposits</CardTitle>
+                        <CardDescription>Log any cash received, either from credit customers or other general sources.</CardDescription>
                     </CardHeader>
                     <CardContent>
                         <div className="space-y-4">
                             {depositFields.map((field, index) => (
-                                <div key={field.id} className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                                <div key={field.id} className="grid grid-cols-1 sm:grid-cols-4 gap-4 p-4 border rounded-lg">
                                     <FormField
                                         control={control}
-                                        name={`deposits.${index}.customerName`}
+                                        name={`deposits.${index}.type`}
                                         render={({ field }) => (
-                                            <FormItem className="sm:col-span-2">
-                                                <FormLabel>Customer Name</FormLabel>
-                                                 <Select onValueChange={field.onChange} defaultValue={field.value}>
+                                            <FormItem>
+                                                <FormLabel>Deposit Type</FormLabel>
+                                                <Select onValueChange={field.onChange} defaultValue={field.value}>
                                                     <FormControl>
-                                                        <SelectTrigger>
-                                                            <SelectValue placeholder="Select Customer" />
-                                                        </SelectTrigger>
+                                                        <SelectTrigger><SelectValue placeholder="Select Type" /></SelectTrigger>
                                                     </FormControl>
                                                     <SelectContent>
-                                                        {customerData.map(c => (
-                                                            <SelectItem key={c.id} value={c.name}>{c.name}</SelectItem>
-                                                        ))}
+                                                        <SelectItem value="Customer">Customer</SelectItem>
+                                                        <SelectItem value="General">General</SelectItem>
                                                     </SelectContent>
                                                 </Select>
                                                 <FormMessage />
                                             </FormItem>
                                         )}
                                     />
+                                    {getValues(`deposits.${index}.type`) === 'Customer' ? (
+                                        <FormField
+                                            control={control}
+                                            name={`deposits.${index}.customerName`}
+                                            render={({ field }) => (
+                                                <FormItem className="sm:col-span-2">
+                                                    <FormLabel>Customer Name</FormLabel>
+                                                    <Select onValueChange={field.onChange} defaultValue={field.value}>
+                                                        <FormControl>
+                                                            <SelectTrigger><SelectValue placeholder="Select Customer" /></SelectTrigger>
+                                                        </FormControl>
+                                                        <SelectContent>
+                                                            {customerData.map(c => (
+                                                                <SelectItem key={c.id} value={c.name}>{c.name}</SelectItem>
+                                                            ))}
+                                                        </SelectContent>
+                                                    </Select>
+                                                    <FormMessage />
+                                                </FormItem>
+                                            )}
+                                        />
+                                    ) : (
+                                         <FormField
+                                            control={control}
+                                            name={`deposits.${index}.description`}
+                                            render={({ field }) => (
+                                                <FormItem className="sm:col-span-2">
+                                                    <FormLabel>Description</FormLabel>
+                                                    <FormControl><Input placeholder="e.g., Scrap sale" {...field} /></FormControl>
+                                                    <FormMessage />
+                                                </FormItem>
+                                            )}
+                                        />
+                                    )}
+
                                     <div className="flex items-end gap-2">
-                                    <FormField
-                                        control={control}
-                                        name={`deposits.${index}.amount`}
-                                        render={({ field }) => (
-                                            <FormItem className="flex-1">
-                                                <FormLabel>Amount Received</FormLabel>
-                                                <FormControl><Input type="number" placeholder="0.00" {...field} /></FormControl>
-                                                <FormMessage />
-                                            </FormItem>
-                                        )}
-                                    />
+                                        <FormField
+                                            control={control}
+                                            name={`deposits.${index}.amount`}
+                                            render={({ field }) => (
+                                                <FormItem className="flex-1">
+                                                    <FormLabel>Amount</FormLabel>
+                                                    <FormControl><Input type="number" placeholder="0.00" {...field} /></FormControl>
+                                                    <FormMessage />
+                                                </FormItem>
+                                            )}
+                                        />
                                         <Button type="button" variant="destructive" size="icon" onClick={() => removeDeposit(index)}>
                                             <Trash2 className="h-4 w-4" />
                                         </Button>
@@ -584,7 +611,7 @@ function ShiftFormContents() {
                             variant="outline" 
                             size="sm" 
                             className="mt-4"
-                            onClick={() => appendDeposit({ customerName: '', amount: 0 })}
+                            onClick={() => appendDeposit({ type: 'Customer', amount: 0 })}
                         >
                             <PlusCircle className="mr-2 h-4 w-4" /> Add Deposit
                         </Button>
@@ -1066,20 +1093,24 @@ export default function ShiftPage() {
                 });
             });
         }
+        
         if (values.deposits && values.deposits.length > 0) {
             values.deposits.forEach((deposit, index) => {
-                newCreditEntries.push({
-                    id: `p${Date.now()}${index}`,
-                    date: values.date,
-                    customer: deposit.customerName,
-                    phone: customerData.find(c => c.name === deposit.customerName)?.phone,
-                    fuelType: 'Payment Received',
-                    amount: deposit.amount,
-                    status: 'Paid',
-                    type: 'Payment',
-                });
+                if (deposit.type === 'Customer' && deposit.customerName) {
+                    newCreditEntries.push({
+                        id: `p${Date.now()}${index}`,
+                        date: values.date,
+                        customer: deposit.customerName,
+                        phone: customerData.find(c => c.name === deposit.customerName)?.phone,
+                        fuelType: 'Payment Received',
+                        amount: deposit.amount,
+                        status: 'Paid', // This doesn't really apply but helps filter
+                        type: 'Payment',
+                    });
+                }
             });
         }
+
         if (newCreditEntries.length > 0) {
             addCreditEntries(newCreditEntries);
         }
