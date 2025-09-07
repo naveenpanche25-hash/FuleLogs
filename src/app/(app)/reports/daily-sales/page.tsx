@@ -198,19 +198,17 @@ export default function DailySalesPage() {
   }
 
   return (
-    <Card>
-        <div id="report-content">
-            <CardHeader className="report-header">
-                <CardTitle>Daily Sales Record</CardTitle>
-                <CardDescription>
-                A detailed summary of daily sales, stock, and variations, separated by fuel type. Data is automatically compiled from submitted shift reports.
-                </CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-6">
-                <SalesTable title="Petrol Sales" data={petrolData} fuelType="Petrol" />
-                <SalesTable title="Diesel Sales" data={dieselData} fuelType="Diesel" />
-            </CardContent>
-        </div>
+    <Card id="report-content">
+        <CardHeader className="report-header">
+            <CardTitle>Daily Sales Record</CardTitle>
+            <CardDescription>
+            A detailed summary of daily sales, stock, and variations, separated by fuel type. Data is automatically compiled from submitted shift reports.
+            </CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-6">
+            <SalesTable title="Petrol Sales" data={petrolData} fuelType="Petrol" />
+            <SalesTable title="Diesel Sales" data={dieselData} fuelType="Diesel" />
+        </CardContent>
     </Card>
   )
 }
