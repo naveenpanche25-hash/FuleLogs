@@ -4,7 +4,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { CreditCard, Droplets, Fuel, LayoutDashboard, Truck, Users, Settings, ClipboardList, FileText, LogOut, UserSquare, IndianRupee, Shell, Banknote } from "lucide-react";
+import { CreditCard, Droplets, Fuel, LayoutDashboard, Truck, Users, Settings, ClipboardList, FileText, LogOut, UserSquare, IndianRupee, Shell, Banknote, CheckSquare } from "lucide-react";
 import {
   SidebarHeader,
   SidebarMenu,
@@ -29,6 +29,7 @@ const navItems = {
   Admin: [
     { href: "/dashboard", icon: LayoutDashboard, label: "Dashboard" },
     { href: "/shifts", icon: ClipboardList, label: "Shift Entry" },
+    { href: "/attendance", icon: CheckSquare, label: "Attendance" },
     { href: "/stock-update", icon: Droplets, label: "Stock Update" },
     { href: "/oils", icon: Shell, label: "Oils & Lubricants" },
     { href: "/purchases", icon: Truck, label: "Purchases" },
@@ -40,6 +41,7 @@ const navItems = {
   ],
   Staff: [
     { href: "/shifts", icon: ClipboardList, label: "Shift Entry" },
+    { href: "/attendance", icon: CheckSquare, label: "Attendance" },
   ],
 };
 

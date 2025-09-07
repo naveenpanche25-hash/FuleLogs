@@ -17,9 +17,9 @@ export type Sale = {
 const nozzleReadingSchema = z.object({
     nozzleId: z.string(),
     fuelType: z.enum(["Petrol", "Diesel"]),
-    openingReading: z.number(),
-    closingReading: z.number(),
-    rate: z.number(),
+    openingReading: z.coerce.number(),
+    closingReading: z.coerce.number(),
+    rate: z.coerce.number(),
 });
 
 export const creditSaleSchema = z.object({
@@ -35,26 +35,26 @@ export const creditSaleSchema = z.object({
 
 const expenseSchema = z.object({
     description: z.string(),
-    amount: z.number(),
+    amount: z.coerce.number(),
 });
 
 const paymentSchema = z.object({
     description: z.string(),
-    amount: z.number(),
+    amount: z.coerce.number(),
 });
 
 const oilSaleSchema = z.object({
     productId: z.string(),
-    quantity: z.number(),
-    rate: z.number(),
-    amount: z.number(),
+    quantity: z.coerce.number(),
+    rate: z.coerce.number(),
+    amount: z.coerce.number(),
     paymentMode: z.enum(["Cash", "Credit"]),
     customerName: z.string().optional(),
 });
 
 const depositSchema = z.object({
     customerName: z.string(),
-    amount: z.number(),
+    amount: z.coerce.number(),
 });
 
 const shiftFormSchema = z.object({
@@ -63,25 +63,25 @@ const shiftFormSchema = z.object({
   staffName: z.string(),
   nozzleReadings: z.array(nozzleReadingSchema),
   testing: z.object({
-    petrol: z.number().optional(),
-    diesel: z.number().optional(),
+    petrol: z.coerce.number().optional(),
+    diesel: z.coerce.number().optional(),
   }).optional(),
   oilSales: z.array(oilSaleSchema).optional(),
   deposits: z.array(depositSchema).optional(),
-  card: z.number().optional(),
-  upi: z.number().optional(),
+  card: z.coerce.number().optional(),
+  upi: z.coerce.number().optional(),
   creditSales: z.array(creditSaleSchema).optional(),
   expenses: z.array(expenseSchema).optional(),
   payments: z.array(paymentSchema).optional(),
   notes: z.object({
-    n2000: z.number().optional(),
-    n500: z.number().optional(),
-    n200: z.number().optional(),
-    n100: z.number().optional(),
-    n50: z.number().optional(),
-    n20: z.number().optional(),
-    n10: z.number().optional(),
-    coins: z.number().optional(),
+    n2000: z.coerce.number().optional(),
+    n500: z.coerce.number().optional(),
+    n200: z.coerce.number().optional(),
+    n100: z.coerce.number().optional(),
+    n50: z.coerce.number().optional(),
+    n20: z.coerce.number().optional(),
+    n10: z.coerce.number().optional(),
+    coins: z.coerce.number().optional(),
   }).optional(),
 });
 
@@ -179,7 +179,7 @@ export type Credit = {
     date: Date;
     customer: string;
     phone?: string;
-    fuelType: 'Petrol' | 'Diesel';
+    fuelType: 'Petrol' | 'Diesel' | 'Oil';
     amount: number;
     status: 'Paid' | 'Unpaid';
 }
@@ -218,6 +218,14 @@ export type OilStock = {
   getClosingStock: () => number;
   getProfitMargin: () => number;
 };
+
+export type AttendanceRecord = {
+    id: string;
+    staffId: string;
+    date: string; // YYYY-MM-DD
+    clockIn: Date;
+    clockOut: Date | null;
+}
 
 
 export const oilDataMethods = {
@@ -418,3 +426,19 @@ if (typeof window !== 'undefined') {
     }
 }
 
+export function saveAttendance(records: AttendanceRecord[]) {
+    localStorage.setItem("fuellog_attendance", JSON.stringify(records));
+}
+
+export function loadAttendance(): AttendanceRecord[] {
+    if (typeof window === 'undefined') return [];
+    const savedData = localStorage.getItem("fuellog_attendance");
+    if (savedData) {
+        return JSON.parse(savedData).map((rec: any) => ({
+            ...rec,
+            clockIn: new Date(rec.clockIn),
+            clockOut: rec.clockOut ? new Date(rec.clockOut) : null,
+        }));
+    }
+    return [];
+}
