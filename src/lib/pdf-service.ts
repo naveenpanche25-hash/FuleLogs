@@ -25,8 +25,8 @@ export type CreditReportTransaction = {
     type?: 'Credit' | 'Payment';
 }
 
-const formatCurrency = (value: number) => {
-    return value.toLocaleString('en-IN', { style: 'currency', currency: 'INR' });
+const formatCurrencyForPdf = (value: number) => {
+    return value.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 }
 
 export const generateCreditReportPdf = (data: CreditReportData) => {
@@ -43,7 +43,7 @@ export const generateCreditReportPdf = (data: CreditReportData) => {
     // Customer Details
     doc.text(`Customer: ${data.customerName}`, 14, 45);
     doc.setFont("helvetica", "bold");
-    doc.text(`Total Pending Balance: ${formatCurrency(data.totalPending)}`, 14, 50);
+    doc.text(`Total Pending Balance: ${formatCurrencyForPdf(data.totalPending)}`, 14, 50);
     doc.setFont("helvetica", "normal");
 
 
@@ -55,12 +55,12 @@ export const generateCreditReportPdf = (data: CreditReportData) => {
             format(txn.date, "dd/MM/yyyy"),
             txn.fuelType,
             txn.type,
-            txn.credit > 0 ? formatCurrency(txn.credit) : '-',
-            txn.debit > 0 ? formatCurrency(txn.debit) : '-',
-            formatCurrency(txn.balance)
+            txn.credit > 0 ? formatCurrencyForPdf(txn.credit) : '-',
+            txn.debit > 0 ? formatCurrencyForPdf(txn.debit) : '-',
+            formatCurrencyForPdf(txn.balance)
         ]),
         foot: [
-            [{ content: 'Total Pending Balance', colSpan: 5, styles: { halign: 'right', fontStyle: 'bold' } }, { content: formatCurrency(data.totalPending), styles: { halign: 'right', fontStyle: 'bold' } }]
+            [{ content: 'Total Pending Balance', colSpan: 5, styles: { halign: 'right', fontStyle: 'bold' } }, { content: formatCurrencyForPdf(data.totalPending), styles: { halign: 'right', fontStyle: 'bold' } }]
         ],
         headStyles: { fillColor: [41, 128, 185], textColor: 255 },
         footStyles: { fillColor: [230, 230, 230], textColor: 0 },
@@ -216,11 +216,11 @@ export const generateShiftSummaryReportPdf = (data: ShiftSummaryReportData) => {
         // This would be much more complex to replicate the exact visual.
         // For now, let's just do a basic data dump.
         const bodyData = [
-            ['Total Sales', formatCurrency(report.totalSales)],
-            ['Card Payments', formatCurrency(report.card || 0)],
-            ['UPI Payments', formatCurrency(report.upi || 0)],
-            ['Total Expenses', formatCurrency(report.expenses?.reduce((acc, e) => acc + e.amount, 0) || 0)],
-            ['Total Credit Sales', formatCurrency(report.creditSales?.reduce((acc, s) => acc + s.amount, 0) || 0)],
+            ['Total Sales', formatCurrencyForPdf(report.totalSales)],
+            ['Card Payments', formatCurrencyForPdf(report.card || 0)],
+            ['UPI Payments', formatCurrencyForPdf(report.upi || 0)],
+            ['Total Expenses', formatCurrencyForPdf(report.expenses?.reduce((acc, e) => acc + e.amount, 0) || 0)],
+            ['Total Credit Sales', formatCurrencyForPdf(report.creditSales?.reduce((acc, s) => acc + s.amount, 0) || 0)],
         ];
 
         autoTable(doc, {
@@ -285,12 +285,12 @@ export const generatePayrollReportPdf = (data: PayrollReportData) => {
         body: data.summaries.map(s => [
             s.name,
             s.totalHours.toFixed(2),
-            formatCurrency(s.earnedSalary),
-            formatCurrency(s.totalPayments),
-            formatCurrency(s.netBalance),
+            formatCurrencyForPdf(s.earnedSalary),
+            formatCurrencyForPdf(s.totalPayments),
+            formatCurrencyForPdf(s.netBalance),
         ]),
         foot: [
-            ['Grand Total', '', formatCurrency(data.grandTotal.earnedSalary), formatCurrency(data.grandTotal.totalPayments), formatCurrency(data.grandTotal.netBalance)]
+            ['Grand Total', '', formatCurrencyForPdf(data.grandTotal.earnedSalary), formatCurrencyForPdf(data.grandTotal.totalPayments), formatCurrencyForPdf(data.grandTotal.netBalance)]
         ],
         headStyles: { fillColor: [41, 128, 185], textColor: 255 },
         footStyles: { fillColor: [230, 230, 230], textColor: 0, fontStyle: 'bold' },
@@ -312,7 +312,7 @@ export const generateExpenseReportPdf = (data: ExpenseReportData) => {
     doc.text(data.pumpName, 14, 22);
     doc.setFontSize(11);
     doc.text("Expense Report", 14, 30);
-    doc.text(`Total Expenses: ${formatCurrency(data.totalExpenses)}`, 14, 40);
+    doc.text(`Total Expenses: ${formatCurrencyForPdf(data.totalExpenses)}`, 14, 40);
 
     autoTable(doc, {
         startY: 50,
@@ -322,7 +322,7 @@ export const generateExpenseReportPdf = (data: ExpenseReportData) => {
             e.shift,
             e.staffName,
             e.description,
-            formatCurrency(e.amount),
+            formatCurrencyForPdf(e.amount),
         ]),
         headStyles: { fillColor: [41, 128, 185], textColor: 255 },
         columnStyles: { 4: { halign: 'right' } }
@@ -343,7 +343,7 @@ export const generateOilSalesReportPdf = (data: OilSalesReportData) => {
     doc.text(data.pumpName, 14, 22);
     doc.setFontSize(11);
     doc.text("Oil & Lubricant Sales Report", 14, 30);
-    doc.text(`Total Sales: ${formatCurrency(data.totalAmount)}`, 14, 40);
+    doc.text(`Total Sales: ${formatCurrencyForPdf(data.totalAmount)}`, 14, 40);
 
     autoTable(doc, {
         startY: 50,
@@ -355,7 +355,7 @@ export const generateOilSalesReportPdf = (data: OilSalesReportData) => {
             s.productName,
             s.quantity,
             s.paymentMode,
-            formatCurrency(s.amount),
+            formatCurrencyForPdf(s.amount),
         ]),
         headStyles: { fillColor: [41, 128, 185], textColor: 255 },
         columnStyles: { 4: { halign: 'center' }, 6: { halign: 'right' } }
