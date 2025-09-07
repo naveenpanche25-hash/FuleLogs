@@ -8,6 +8,7 @@ import { AppHeader } from '@/components/app-header';
 import { useAuth } from '@/context/auth-context';
 import { useRouter } from 'next/navigation';
 import React from 'react';
+import { Assistant } from '@/components/assistant';
 
 // export const metadata: Metadata = {
 //   title: 'FuelLog Dashboard',
@@ -46,6 +47,7 @@ export default function AppLayout({
       <SidebarInset>
         <AppHeader />
         <main className="min-h-[calc(100vh-4rem)] p-4 lg:p-6">{children}</main>
+        <Assistant />
       </SidebarInset>
     </SidebarProvider>
   );
