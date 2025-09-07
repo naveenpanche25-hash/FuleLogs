@@ -17,6 +17,13 @@ type Message = {
     content: string;
 }
 
+const suggestedPrompts = [
+    "How do I add a new customer?",
+    "Where can I see my reports?",
+    "How to record an expense?",
+    "What does the dashboard show?",
+];
+
 export function Assistant() {
     const [isOpen, setIsOpen] = React.useState(false);
     const [messages, setMessages] = React.useState<Message[]>([]);
@@ -24,17 +31,16 @@ export function Assistant() {
     const [loading, setLoading] = React.useState(false);
     const { user } = useAuth();
     
-    const handleSubmit = async (e: React.FormEvent) => {
-        e.preventDefault();
-        if (!input.trim() || loading) return;
+    const sendMessage = async (messageContent: string) => {
+        if (!messageContent.trim() || loading) return;
 
-        const userMessage: Message = { role: 'user', content: input };
+        const userMessage: Message = { role: 'user', content: messageContent };
         setMessages(prev => [...prev, userMessage]);
         setInput("");
         setLoading(true);
 
         try {
-            const response = await askAssistant(input);
+            const response = await askAssistant(messageContent);
             const assistantMessage: Message = { role: 'assistant', content: response };
             setMessages(prev => [...prev, assistantMessage]);
         } catch (error) {
@@ -44,6 +50,15 @@ export function Assistant() {
         } finally {
             setLoading(false);
         }
+    }
+
+    const handleSubmit = async (e: React.FormEvent) => {
+        e.preventDefault();
+        sendMessage(input);
+    }
+
+    const handlePromptClick = (prompt: string) => {
+        sendMessage(prompt);
     }
 
 
@@ -86,26 +101,44 @@ export function Assistant() {
                         <CardContent className="flex-1 overflow-hidden">
                             <ScrollArea className="h-full pr-4">
                                <div className="space-y-4">
-                                {messages.map((message, index) => (
-                                    <div key={index} className={`flex items-start gap-3 ${message.role === 'user' ? 'justify-end' : ''}`}>
-                                        {message.role === 'assistant' && (
-                                            <Avatar className="w-8 h-8">
-                                                <AvatarFallback>AI</AvatarFallback>
-                                                <AvatarImage src="https://picsum.photos/seed/ai/40" data-ai-hint="bot avatar" />
-                                            </Avatar>
-                                        )}
-                                        <div className={`rounded-lg px-3 py-2 text-sm ${message.role === 'user' ? 'bg-primary text-primary-foreground' : 'bg-muted'}`}>
-                                            <p>{message.content}</p>
+                                {messages.length === 0 && !loading ? (
+                                    <div className="space-y-2">
+                                        <p className="text-sm text-muted-foreground">Here are some things you can ask:</p>
+                                        <div className="grid grid-cols-1 gap-2">
+                                            {suggestedPrompts.map((prompt, i) => (
+                                                <Button
+                                                    key={i}
+                                                    variant="outline"
+                                                    className="justify-start h-auto py-2"
+                                                    onClick={() => handlePromptClick(prompt)}
+                                                >
+                                                    {prompt}
+                                                </Button>
+                                            ))}
                                         </div>
-                                         {message.role === 'user' && (
-                                            <Avatar className="w-8 h-8">
-                                                <AvatarFallback>{user?.name.substring(0,2)}</AvatarFallback>
-                                                <AvatarImage src={`https://picsum.photos/seed/${user?.name}/40`} data-ai-hint="person avatar" />
-                                            </Avatar>
-                                        )}
                                     </div>
-                                ))}
-                                {loading && (
+                                ) : (
+                                    messages.map((message, index) => (
+                                        <div key={index} className={`flex items-start gap-3 ${message.role === 'user' ? 'justify-end' : ''}`}>
+                                            {message.role === 'assistant' && (
+                                                <Avatar className="w-8 h-8">
+                                                    <AvatarFallback>AI</AvatarFallback>
+                                                    <AvatarImage src="https://picsum.photos/seed/ai/40" data-ai-hint="bot avatar" />
+                                                </Avatar>
+                                            )}
+                                            <div className={`rounded-lg px-3 py-2 text-sm ${message.role === 'user' ? 'bg-primary text-primary-foreground' : 'bg-muted'}`}>
+                                                <p>{message.content}</p>
+                                            </div>
+                                            {message.role === 'user' && (
+                                                <Avatar className="w-8 h-8">
+                                                    <AvatarFallback>{user?.name.substring(0,2)}</AvatarFallback>
+                                                    <AvatarImage src={`https://picsum.photos/seed/${user?.name}/40`} data-ai-hint="person avatar" />
+                                                </Avatar>
+                                            )}
+                                        </div>
+                                    ))
+                                )}
+                                {loading && messages.length > 0 && (
                                     <div className="flex items-start gap-3">
                                         <Avatar className="w-8 h-8">
                                             <AvatarFallback>AI</AvatarFallback>
