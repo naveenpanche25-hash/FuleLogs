@@ -43,7 +43,7 @@ export const generateCreditReportPdf = (data: CreditReportData) => {
     // Customer Details
     doc.text(`Customer: ${data.customerName}`, 14, 45);
     doc.setFont("helvetica", "bold");
-    doc.text(`Total Pending Balance: ${formatCurrencyForPdf(data.totalPending)}`, 14, 50);
+    doc.text(`Total Pending Balance: ${formatCurrencyForPdf(data.totalPending)}`, doc.internal.pageSize.width - 14, 50, { align: 'right' });
     doc.setFont("helvetica", "normal");
 
 
@@ -148,6 +148,11 @@ export const generateDailySalesReportPdf = (data: DailySalesReportData) => {
         theme: 'grid',
         headStyles: { fillColor: [41, 128, 185], textColor: 255, fontSize: 8 },
         styles: { fontSize: 8, cellPadding: 2 },
+        columnStyles: {
+            1: { halign: 'right' }, 2: { halign: 'right' }, 3: { halign: 'right' }, 4: { halign: 'right' },
+            5: { halign: 'right' }, 6: { halign: 'right' }, 7: { halign: 'right' }, 8: { halign: 'right' },
+            9: { halign: 'right' }, 10: { halign: 'right' }, 11: { halign: 'right' }, 12: { halign: 'right' },
+        }
     });
     
     // Diesel Table
@@ -184,6 +189,11 @@ export const generateDailySalesReportPdf = (data: DailySalesReportData) => {
         theme: 'grid',
         headStyles: { fillColor: [41, 128, 185], textColor: 255, fontSize: 8 },
         styles: { fontSize: 8, cellPadding: 2 },
+        columnStyles: {
+            1: { halign: 'right' }, 2: { halign: 'right' }, 3: { halign: 'right' }, 4: { halign: 'right' },
+            5: { halign: 'right' }, 6: { halign: 'right' }, 7: { halign: 'right' }, 8: { halign: 'right' },
+            9: { halign: 'right' }, 10: { halign: 'right' }, 11: { halign: 'right' }, 12: { halign: 'right' },
+        }
     });
     
     doc.save(`daily-sales-report-${format(new Date(), 'yyyy-MM-dd')}.pdf`);
@@ -198,7 +208,7 @@ export type ShiftSummaryReportData = {
 }
 
 export const generateShiftSummaryReportPdf = (data: ShiftSummaryReportData) => {
-    const doc = new jsPDF('landscape');
+    const doc = new jsPDF();
     
     doc.setFontSize(18);
     doc.text(data.pumpName, 14, 22);
@@ -207,27 +217,63 @@ export const generateShiftSummaryReportPdf = (data: ShiftSummaryReportData) => {
     doc.setFontSize(10);
     doc.text(`Report Date: ${format(data.reportDate, "dd/MM/yyyy")}`, 14, 35);
     
-    data.reports.forEach((report, index) => {
-        if (index > 0) doc.addPage();
-        
-        doc.setFontSize(12);
-        doc.text(`Shift: ${format(report.date, "dd/MM/yyyy")} - ${report.shift} (${report.staffName})`, 14, 50);
+    let startY = 45;
 
-        // This would be much more complex to replicate the exact visual.
-        // For now, let's just do a basic data dump.
+    data.reports.forEach((report, index) => {
+        if (startY > 250) { // Check if there's enough space for the next report
+            doc.addPage();
+            startY = 20;
+        }
+
+        doc.setFontSize(12);
+        doc.text(`Shift: ${format(report.date, "dd/MM/yyyy")} - ${report.shift} (${report.staffName})`, 14, startY);
+        startY += 7;
+
+        const petrolAmount = report.nozzleReadings?.filter(r => r.fuelType === 'Petrol').reduce((acc, r) => acc + (r.closingReading - r.openingReading) * r.rate, 0) || 0;
+        const dieselAmount = report.nozzleReadings?.filter(r => r.fuelType === 'Diesel').reduce((acc, r) => acc + (r.closingReading - r.openingReading) * r.rate, 0) || 0;
+        const oilCashSales = report.oilSales?.filter(s => s.paymentMode === 'Cash').reduce((acc, sale) => acc + (sale.amount || 0), 0) || 0;
+        const totalTestingValue = (report.testing?.petrol || 0) * report.rates.petrol + (report.testing?.diesel || 0) * report.rates.diesel;
+        
+        const totalSales = petrolAmount + dieselAmount + oilCashSales - totalTestingValue;
+        const cashDeposit = report.deposits?.reduce((acc, deposit) => acc + (Number(deposit.amount) || 0), 0) || 0;
+        const grossReceivable = totalSales + cashDeposit;
+
+        const cardAmount = report.card || 0;
+        const upiAmount = report.upi || 0;
+        const totalCredit = (report.creditSales?.reduce((acc, sale) => acc + (sale.amount || 0), 0) || 0) + (report.oilSales?.filter(s => s.paymentMode === 'Credit').reduce((acc, sale) => acc + (sale.amount || 0), 0) || 0);
+        const totalExpenses = report.expenses?.reduce((acc, expense) => acc + (expense.amount || 0), 0) || 0;
+        const totalPayments = report.payments?.reduce((acc, payment) => acc + (payment.amount || 0), 0) || 0;
+        const expectedCash = grossReceivable - cardAmount - upiAmount - totalCredit - totalExpenses - totalPayments;
+        const actualCash = ((report.notes?.n2000 || 0) * 2000) + ((report.notes?.n500 || 0) * 500) + ((report.notes?.n200 || 0) * 200) + ((report.notes?.n100 || 0) * 100) + ((report.notes?.n50 || 0) * 50) + ((report.notes?.n20 || 0) * 20) + ((report.notes?.n10 || 0) * 10) + (Number(report.notes?.coins) || 0);
+        const difference = actualCash - expectedCash;
+        
         const bodyData = [
-            ['Total Sales', formatCurrencyForPdf(report.totalSales)],
-            ['Card Payments', formatCurrencyForPdf(report.card || 0)],
-            ['UPI Payments', formatCurrencyForPdf(report.upi || 0)],
-            ['Total Expenses', formatCurrencyForPdf(report.expenses?.reduce((acc, e) => acc + e.amount, 0) || 0)],
-            ['Total Credit Sales', formatCurrencyForPdf(report.creditSales?.reduce((acc, s) => acc + s.amount, 0) || 0)],
+            ['Total Sales', formatCurrencyForPdf(totalSales)],
+            ['Cash Deposit', formatCurrencyForPdf(cashDeposit)],
+            ['Gross Receivable', formatCurrencyForPdf(grossReceivable)],
+            ['Card / UPI', formatCurrencyForPdf(cardAmount + upiAmount)],
+            ['Credit Sales', formatCurrencyForPdf(totalCredit)],
+            ['Expenses & Payments', formatCurrencyForPdf(totalExpenses + totalPayments)],
+            ['Expected Cash', formatCurrencyForPdf(expectedCash)],
+            ['Actual Cash', formatCurrencyForPdf(actualCash)],
+            [difference >= 0 ? 'Excess' : 'Shortage', formatCurrencyForPdf(Math.abs(difference))],
         ];
 
         autoTable(doc, {
-            startY: 60,
+            startY: startY,
             head: [['Description', 'Amount']],
             body: bodyData,
+            theme: 'grid',
+            headStyles: { fillColor: [41, 128, 185], textColor: 255, fontSize: 10 },
+            styles: { fontSize: 9 },
+            columnStyles: {
+                1: { halign: 'right' }
+            },
+            didDrawPage: (hookData) => {
+                startY = hookData.cursor?.y || startY;
+            }
         });
+        startY = (doc as any).lastAutoTable.finalY + 15;
     });
 
     doc.save(`shift-summary-report-${format(new Date(), 'yyyy-MM-dd')}.pdf`);
@@ -261,6 +307,9 @@ export const generateAttendanceReportPdf = (data: AttendanceReportData) => {
             r.clockOut ? `${Math.floor( (new Date(r.clockOut).getTime() - new Date(r.clockIn).getTime()) / 3600000)}h ${Math.floor( ( (new Date(r.clockOut).getTime() - new Date(r.clockIn).getTime()) % 3600000) / 60000)}m` : 'N/A'
         ]),
         headStyles: { fillColor: [41, 128, 185], textColor: 255 },
+        columnStyles: {
+            4: { halign: 'right' }
+        }
     });
     doc.save(`attendance-report-${format(new Date(), 'yyyy-MM-dd')}.pdf`);
 }
@@ -290,11 +339,16 @@ export const generatePayrollReportPdf = (data: PayrollReportData) => {
             formatCurrencyForPdf(s.netBalance),
         ]),
         foot: [
-            ['Grand Total', '', formatCurrencyForPdf(data.grandTotal.earnedSalary), formatCurrencyForPdf(data.grandTotal.totalPayments), formatCurrencyForPdf(data.grandTotal.netBalance)]
+            [{ content: 'Grand Total', colSpan: 2, styles: { fontStyle: 'bold' }}, formatCurrencyForPdf(data.grandTotal.earnedSalary), formatCurrencyForPdf(data.grandTotal.totalPayments), formatCurrencyForPdf(data.grandTotal.netBalance)]
         ],
         headStyles: { fillColor: [41, 128, 185], textColor: 255 },
         footStyles: { fillColor: [230, 230, 230], textColor: 0, fontStyle: 'bold' },
-        columnStyles: { 1: { halign: 'right' }, 2: { halign: 'right' }, 3: { halign: 'right' }, 4: { halign: 'right' } }
+        columnStyles: { 
+            1: { halign: 'right' }, 
+            2: { halign: 'right' }, 
+            3: { halign: 'right' }, 
+            4: { halign: 'right' } 
+        }
     });
     doc.save(`payroll-report-${format(new Date(), 'yyyy-MM-dd')}.pdf`);
 }
@@ -312,7 +366,7 @@ export const generateExpenseReportPdf = (data: ExpenseReportData) => {
     doc.text(data.pumpName, 14, 22);
     doc.setFontSize(11);
     doc.text("Expense Report", 14, 30);
-    doc.text(`Total Expenses: ${formatCurrencyForPdf(data.totalExpenses)}`, 14, 40);
+    doc.text(`Total Expenses: ${formatCurrencyForPdf(data.totalExpenses)}`, doc.internal.pageSize.width - 14, 40, { align: 'right' });
 
     autoTable(doc, {
         startY: 50,
@@ -324,7 +378,11 @@ export const generateExpenseReportPdf = (data: ExpenseReportData) => {
             e.description,
             formatCurrencyForPdf(e.amount),
         ]),
+        foot: [
+            [{ content: 'Total Expenses', colSpan: 4, styles: { halign: 'right', fontStyle: 'bold' } }, { content: formatCurrencyForPdf(data.totalExpenses), styles: { halign: 'right', fontStyle: 'bold' } }]
+        ],
         headStyles: { fillColor: [41, 128, 185], textColor: 255 },
+        footStyles: { fillColor: [230, 230, 230], textColor: 0 },
         columnStyles: { 4: { halign: 'right' } }
     });
     doc.save(`expense-report-${format(new Date(), 'yyyy-MM-dd')}.pdf`);
@@ -343,7 +401,7 @@ export const generateOilSalesReportPdf = (data: OilSalesReportData) => {
     doc.text(data.pumpName, 14, 22);
     doc.setFontSize(11);
     doc.text("Oil & Lubricant Sales Report", 14, 30);
-    doc.text(`Total Sales: ${formatCurrencyForPdf(data.totalAmount)}`, 14, 40);
+    doc.text(`Total Sales: ${formatCurrencyForPdf(data.totalAmount)}`, doc.internal.pageSize.width - 14, 40, { align: 'right' });
 
     autoTable(doc, {
         startY: 50,
@@ -357,8 +415,15 @@ export const generateOilSalesReportPdf = (data: OilSalesReportData) => {
             s.paymentMode,
             formatCurrencyForPdf(s.amount),
         ]),
+        foot: [
+            [{ content: 'Total Sales', colSpan: 6, styles: { halign: 'right', fontStyle: 'bold' } }, { content: formatCurrencyForPdf(data.totalAmount), styles: { halign: 'right', fontStyle: 'bold' } }]
+        ],
         headStyles: { fillColor: [41, 128, 185], textColor: 255 },
-        columnStyles: { 4: { halign: 'center' }, 6: { halign: 'right' } }
+        footStyles: { fillColor: [230, 230, 230], textColor: 0 },
+        columnStyles: { 
+            4: { halign: 'center' }, 
+            6: { halign: 'right' } 
+        }
     });
     doc.save(`oil-sales-report-${format(new Date(), 'yyyy-MM-dd')}.pdf`);
 }
