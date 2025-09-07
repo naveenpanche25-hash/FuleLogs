@@ -22,7 +22,7 @@ const nozzleReadingSchema = z.object({
     rate: z.number(),
 });
 
-const creditSaleSchema = z.object({
+export const creditSaleSchema = z.object({
     billNumber: z.string(),
     customerName: z.string(),
     vehicleNumber: z.string().optional(),
@@ -31,6 +31,7 @@ const creditSaleSchema = z.object({
     amount: z.number(),
     isOilSale: z.boolean().optional(),
 });
+
 
 const expenseSchema = z.object({
     description: z.string(),
@@ -275,7 +276,7 @@ export let customerData: Customer[] = [...initialCustomerData];
 // Function to add a new customer and save to localStorage
 export function addCustomer(customer: Customer) {
   const existingCustomers = JSON.parse(localStorage.getItem("fuellog_customers") || "[]");
-  const newCustomers = [...existingCustomers, customer];
+  const newCustomers = [customer, ...existingCustomers];
   customerData = newCustomers; // update in-memory array
   localStorage.setItem("fuellog_customers", JSON.stringify(newCustomers));
 }
@@ -291,11 +292,31 @@ if (typeof window !== 'undefined') {
 }
 
 
-export const creditData: Credit[] = [
+export const initialCreditData: Credit[] = [
     { id: 'c1', date: new Date(2023, 4, 1), customer: 'Local Transport Co.', phone: '919876543210', fuelType: 'Diesel', amount: 5000, status: 'Unpaid' },
     { id: 'c2', date: new Date(2023, 4, 1), customer: 'City Cabs', phone: '919123456789', fuelType: 'Petrol', amount: 3000, status: 'Paid' },
     { id: 'c3', date: new Date(2023, 4, 2), customer: 'Krishna Travels', phone: '919988776655', fuelType: 'Diesel', amount: 7500, status: 'Unpaid' },
 ]
+
+export let creditData: Credit[] = [...initialCreditData];
+
+// Function to add new credit entries and save to localStorage
+export function addCreditEntries(entries: Credit[]) {
+  const existingCredits = JSON.parse(localStorage.getItem("fuellog_credits") || "[]").map((c: any) => ({...c, date: new Date(c.date)}));
+  const newCredits = [...entries, ...existingCredits];
+  creditData = newCredits; // update in-memory array
+  localStorage.setItem("fuellog_credits", JSON.stringify(newCredits));
+}
+
+if (typeof window !== 'undefined') {
+    const savedCredits = localStorage.getItem("fuellog_credits");
+    if (savedCredits) {
+        creditData = JSON.parse(savedCredits).map((c: any) => ({ ...c, date: new Date(c.date)}));
+    } else {
+        localStorage.setItem("fuellog_credits", JSON.stringify(initialCreditData));
+    }
+}
+
 
 export const staffData: Staff[] = [
     { id: 's0', name: 'Super Admin', email: 'admin@example.com', phone: '919000000000', role: 'Admin', shifts: { Mon: 'Off', Tue: 'Off', Wed: 'Off', Thu: 'Off', Fri: 'Off', Sat: 'Off', Sun: 'Off' } },

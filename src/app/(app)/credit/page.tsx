@@ -1,4 +1,7 @@
 
+"use client";
+
+import React from "react";
 import {
   Card,
   CardContent,
@@ -16,12 +19,30 @@ import {
 } from "@/components/ui/table"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
-import { creditData } from "@/lib/data"
+import { Credit, creditData as initialCreditData } from "@/lib/data"
 import { format } from "date-fns"
 import { MessageCircle } from "lucide-react"
 import Link from "next/link"
 
 export default function CreditPage() {
+    const [creditData, setCreditData] = React.useState<Credit[]>([]);
+
+    React.useEffect(() => {
+        // In a real app, this would be an API call.
+        // For now, we use localStorage as a mock database.
+        const savedData = localStorage.getItem("fuellog_credits");
+        if (savedData) {
+            // Need to parse dates correctly
+            const parsed = JSON.parse(savedData).map((c: any) => ({
+                ...c,
+                date: new Date(c.date),
+            }));
+            setCreditData(parsed);
+        } else {
+            setCreditData(initialCreditData);
+        }
+    }, []);
+
   return (
     <Card>
       <CardHeader>

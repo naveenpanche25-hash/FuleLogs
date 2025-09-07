@@ -1,4 +1,5 @@
 
+
 "use client";
 
 import React from "react";
@@ -38,7 +39,7 @@ import { cn } from "@/lib/utils";
 import { CalendarIcon, Fuel, IndianRupee, PlusCircle, Trash2 } from "lucide-react";
 import { format } from "date-fns";
 import { useToast } from "@/hooks/use-toast";
-import { staffData, nozzleData, customerData, oilData, addShiftReport, ShiftReport, calculateVolumeFromDip, Tanks } from "@/lib/data";
+import { staffData, nozzleData, customerData, oilData, addShiftReport, ShiftReport, calculateVolumeFromDip, Tanks, creditSaleSchema, addCreditEntries, Credit } from "@/lib/data";
 import { Separator } from "@/components/ui/separator";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { useAuth } from "@/context/auth-context";
@@ -56,16 +57,6 @@ const nozzleReadingSchema = z.object({
 }).refine(data => data.closingReading >= data.openingReading, {
     message: "Closing must be >= opening.",
     path: ["closingReading"],
-});
-
-const creditSaleSchema = z.object({
-    billNumber: z.string().min(1, "Bill No. is required."),
-    customerName: z.string().min(1, "Customer is required."),
-    vehicleNumber: z.string().optional(),
-    fuelType: z.enum(["Petrol", "Diesel"], { required_error: "Fuel type is required." }),
-    quantity: z.coerce.number().optional().default(0),
-    amount: z.coerce.number().min(0),
-    isOilSale: z.boolean().optional().default(false),
 });
 
 const expenseSchema = z.object({
@@ -705,7 +696,7 @@ function ShiftFormContents() {
                                         render={({ field: formField }) => (
                                             <FormItem>
                                                 <FormLabel>Fuel Type</FormLabel>
-                                                <Select onValueChange={(value) => {
+                                                <Select onValueChange={(value: 'Petrol' | 'Diesel') => {
                                                     const qty = getValues(`creditSales.${index}.quantity`) || 0;
                                                     const rate = value === 'Petrol' ? rates.petrol : rates.diesel;
                                                     setValue(`creditSales.${index}.amount`, qty * rate);
@@ -766,7 +757,7 @@ function ShiftFormContents() {
                             variant="outline" 
                             size="sm" 
                             className="mt-4"
-                            onClick={() => appendCredit({ billNumber: '', customerName: '', vehicleNumber: '', fuelType: 'Petrol', quantity: 0, amount: 0 })}
+                            onClick={() => appendCredit({ billNumber: '', customerName: '', vehicleNumber: '', fuelType: 'Diesel', quantity: 0, amount: 0 })}
                         >
                             <PlusCircle className="mr-2 h-4 w-4" /> Add Credit Sale
                         </Button>
@@ -1035,8 +1026,8 @@ export default function ShiftPage() {
     });
 
     function onSubmit(values: z.infer<typeof formSchema>) {
-        const petrolAmount = values.nozzleReadings?.filter(r => r.fuelType === 'Petrol').reduce((acc, r) => acc + (r.closingReading - r.openingReading) * r.rate, 0);
-        const dieselAmount = values.nozzleReadings?.filter(r => r.fuelType === 'Diesel').reduce((acc, r) => acc + (r.closingReading - r.openingReading) * r.rate, 0);
+        const petrolAmount = values.nozzleReadings?.filter(r => r.fuelType === 'Petrol').reduce((acc, r) => acc + (r.closingReading - r.openingReading) * r.rate, 0) || 0;
+        const dieselAmount = values.nozzleReadings?.filter(r => r.fuelType === 'Diesel').reduce((acc, r) => acc + (r.closingReading - r.openingReading) * r.rate, 0) || 0;
         const oilCashSales = values.oilSales?.filter(s => s.paymentMode === 'Cash').reduce((acc, sale) => acc + (sale.amount || 0), 0) || 0;
         const totalTestingValue = (values.testing?.petrol || 0) * rates.petrol + (values.testing?.diesel || 0) * rates.diesel;
         const totalSales = petrolAmount + dieselAmount + oilCashSales - totalTestingValue;
@@ -1048,6 +1039,20 @@ export default function ShiftPage() {
         }
         
         addShiftReport(report);
+
+        // Add credit sales to the main credit ledger
+        if (values.creditSales && values.creditSales.length > 0) {
+            const newCreditEntries: Credit[] = values.creditSales.map((sale, index) => ({
+                id: `c${Date.now()}${index}`,
+                date: values.date,
+                customer: sale.customerName,
+                phone: customerData.find(c => c.name === sale.customerName)?.phone,
+                fuelType: sale.fuelType,
+                amount: sale.amount,
+                status: 'Unpaid'
+            }));
+            addCreditEntries(newCreditEntries);
+        }
         
         toast({
             title: "Shift Entry Submitted",
