@@ -195,6 +195,16 @@ export type Staff = {
     }
 }
 
+export type PayrollTransaction = {
+    id: string;
+    staffId: string;
+    staffName: string;
+    date: Date;
+    type: 'Salary' | 'Advance' | 'Payment' | 'Overtime' | 'Deduction';
+    amount: number;
+    description: string;
+}
+
 export type OilStock = {
   id: string;
   name: string;
@@ -391,3 +401,20 @@ if (typeof window !== 'undefined') {
         dailyStockData = JSON.parse(savedDailyStocks).map((s: any) => ({ ...s, date: new Date(s.date)}));
     }
 }
+
+export let payrollData: PayrollTransaction[] = [];
+
+export function addPayrollTransaction(transaction: PayrollTransaction) {
+    const existingData = JSON.parse(localStorage.getItem("fuellog_payroll") || "[]").map((t: any) => ({ ...t, date: new Date(t.date) }));
+    const newData = [transaction, ...existingData];
+    payrollData = newData;
+    localStorage.setItem("fuellog_payroll", JSON.stringify(newData));
+}
+
+if (typeof window !== 'undefined') {
+    const savedPayroll = localStorage.getItem("fuellog_payroll");
+    if (savedPayroll) {
+        payrollData = JSON.parse(savedPayroll).map((t: any) => ({ ...t, date: new Date(t.date) }));
+    }
+}
+
