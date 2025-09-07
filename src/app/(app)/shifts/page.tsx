@@ -531,8 +531,8 @@ function ShiftFormContents() {
                 
                 <Card>
                     <CardHeader>
-                        <CardTitle>Deposits</CardTitle>
-                        <CardDescription>Log any cash deposits made by customers during the shift.</CardDescription>
+                        <CardTitle>Cash Deposits from Customers</CardTitle>
+                        <CardDescription>Log any cash received from credit customers to settle their outstanding balance.</CardDescription>
                     </CardHeader>
                     <CardContent>
                         <div className="space-y-4">
@@ -543,8 +543,19 @@ function ShiftFormContents() {
                                         name={`deposits.${index}.customerName`}
                                         render={({ field }) => (
                                             <FormItem className="sm:col-span-2">
-                                                <FormLabel>Deposited By (Customer Name)</FormLabel>
-                                                <FormControl><Input placeholder="e.g., John Doe" {...field} /></FormControl>
+                                                <FormLabel>Customer Name</FormLabel>
+                                                 <Select onValueChange={field.onChange} defaultValue={field.value}>
+                                                    <FormControl>
+                                                        <SelectTrigger>
+                                                            <SelectValue placeholder="Select Customer" />
+                                                        </SelectTrigger>
+                                                    </FormControl>
+                                                    <SelectContent>
+                                                        {customerData.map(c => (
+                                                            <SelectItem key={c.id} value={c.name}>{c.name}</SelectItem>
+                                                        ))}
+                                                    </SelectContent>
+                                                </Select>
                                                 <FormMessage />
                                             </FormItem>
                                         )}
@@ -555,7 +566,7 @@ function ShiftFormContents() {
                                         name={`deposits.${index}.amount`}
                                         render={({ field }) => (
                                             <FormItem className="flex-1">
-                                                <FormLabel>Amount</FormLabel>
+                                                <FormLabel>Amount Received</FormLabel>
                                                 <FormControl><Input type="number" placeholder="0.00" {...field} /></FormControl>
                                                 <FormMessage />
                                             </FormItem>
@@ -1039,17 +1050,37 @@ export default function ShiftPage() {
         
         addShiftReport(report);
 
-        // Add credit sales to the main credit ledger
+        // Add credit sales and deposits to the main credit ledger
+        const newCreditEntries: Credit[] = [];
         if (values.creditSales && values.creditSales.length > 0) {
-            const newCreditEntries: Credit[] = values.creditSales.map((sale, index) => ({
-                id: `c${Date.now()}${index}`,
-                date: values.date,
-                customer: sale.customerName,
-                phone: customerData.find(c => c.name === sale.customerName)?.phone,
-                fuelType: sale.fuelType,
-                amount: sale.amount,
-                status: 'Unpaid'
-            }));
+            values.creditSales.forEach((sale, index) => {
+                 newCreditEntries.push({
+                    id: `c${Date.now()}${index}`,
+                    date: values.date,
+                    customer: sale.customerName,
+                    phone: customerData.find(c => c.name === sale.customerName)?.phone,
+                    fuelType: `${sale.fuelType} - ${sale.quantity}L`,
+                    amount: sale.amount,
+                    status: 'Unpaid',
+                    type: 'Credit',
+                });
+            });
+        }
+        if (values.deposits && values.deposits.length > 0) {
+            values.deposits.forEach((deposit, index) => {
+                newCreditEntries.push({
+                    id: `p${Date.now()}${index}`,
+                    date: values.date,
+                    customer: deposit.customerName,
+                    phone: customerData.find(c => c.name === deposit.customerName)?.phone,
+                    fuelType: 'Payment Received',
+                    amount: deposit.amount,
+                    status: 'Paid',
+                    type: 'Payment',
+                });
+            });
+        }
+        if (newCreditEntries.length > 0) {
             addCreditEntries(newCreditEntries);
         }
         
@@ -1076,5 +1107,3 @@ export default function ShiftPage() {
     </Form>
   )
 }
-
-    

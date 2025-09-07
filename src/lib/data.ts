@@ -23,11 +23,11 @@ const nozzleReadingSchema = z.object({
 });
 
 export const creditSaleSchema = z.object({
-    billNumber: z.string(),
+    billNumber: z.string().optional(),
     customerName: z.string(),
     vehicleNumber: z.string().optional(),
     fuelType: z.enum(["Petrol", "Diesel"]),
-    quantity: z.number().optional(),
+    quantity: z.number(),
     amount: z.number(),
     isOilSale: z.boolean().optional(),
 });
