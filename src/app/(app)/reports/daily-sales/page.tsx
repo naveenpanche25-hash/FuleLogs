@@ -38,15 +38,12 @@ function SalesTable({ title, data, fuelType }: { title: string, data: DailySales
     let cumulativeVariation = 0;
 
     return (
-        <Card>
-          <CardHeader>
-            <CardTitle>{title}</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <Table>
+        <div className="printable-section">
+          <h3 className="text-lg font-semibold mb-2">{title}</h3>
+          <Table className="report-table">
               <TableHeader>
                 <TableRow>
-                  <TableHead className="w-[100px]">Date</TableHead>
+                  <TableHead className="w-[80px]">Date</TableHead>
                   <TableHead className="text-right">Opening Dip (mm)</TableHead>
                   <TableHead className="text-right">Opening Stock</TableHead>
                   <TableHead className="text-right">Receipt</TableHead>
@@ -93,8 +90,7 @@ function SalesTable({ title, data, fuelType }: { title: string, data: DailySales
                 })}
               </TableBody>
             </Table>
-          </CardContent>
-        </Card>
+        </div>
     )
 }
 
@@ -202,17 +198,19 @@ export default function DailySalesPage() {
   }
 
   return (
-    <Card id="report-content">
-      <CardHeader>
-        <CardTitle>Daily Sales Record</CardTitle>
-        <CardDescription>
-          A detailed summary of daily sales, stock, and variations, separated by fuel type. Data is automatically compiled from submitted shift reports.
-        </CardDescription>
-      </CardHeader>
-      <CardContent className="space-y-6">
-        <SalesTable title="Petrol Sales" data={petrolData} fuelType="Petrol" />
-        <SalesTable title="Diesel Sales" data={dieselData} fuelType="Diesel" />
-      </CardContent>
+    <Card>
+        <div id="report-content">
+            <CardHeader className="report-header">
+                <CardTitle>Daily Sales Record</CardTitle>
+                <CardDescription>
+                A detailed summary of daily sales, stock, and variations, separated by fuel type. Data is automatically compiled from submitted shift reports.
+                </CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-6">
+                <SalesTable title="Petrol Sales" data={petrolData} fuelType="Petrol" />
+                <SalesTable title="Diesel Sales" data={dieselData} fuelType="Diesel" />
+            </CardContent>
+        </div>
     </Card>
   )
 }

@@ -87,3 +87,38 @@
     font-feature-settings: "rlig" 1, "calt" 1;
   }
 }
+
+/* Print-friendly styles for PDF generation */
+@layer utilities {
+    .pdf-export-mode #report-content {
+        @apply shadow-none border-none;
+    }
+    .pdf-export-mode .report-header {
+        @apply p-0 pb-4 border-b;
+    }
+     .pdf-export-mode .report-header .text-2xl {
+        @apply text-xl;
+    }
+    .pdf-export-mode .report-header .text-sm {
+        @apply text-xs;
+    }
+    .pdf-export-mode #report-content .printable-section {
+        @apply p-0;
+    }
+     .pdf-export-mode #report-content .report-table {
+        @apply text-xs;
+    }
+    .pdf-export-mode #report-content .report-table th,
+    .pdf-export-mode #report-content .report-table td {
+        @apply p-2 border border-black/20;
+    }
+     .pdf-export-mode #report-content .report-table th {
+        @apply bg-black/10 font-bold;
+    }
+     .pdf-export-mode #report-content .text-green-500 {
+        color: inherit !important;
+    }
+     .pdf-export-mode #report-content .text-red-500 {
+        color: inherit !important;
+    }
+}
