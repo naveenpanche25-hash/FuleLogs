@@ -1,4 +1,5 @@
 
+
 "use client";
 
 import React from "react";
@@ -11,6 +12,7 @@ import { ScrollArea } from "./ui/scroll-area";
 import { Avatar, AvatarFallback, AvatarImage } from "./ui/avatar";
 import { askAssistant } from "@/ai/flows/assistant-flow";
 import { useAuth } from "@/context/auth-context";
+import Link from "next/link";
 
 type Message = {
     role: 'user' | 'assistant';
@@ -115,6 +117,11 @@ export function Assistant() {
                                                     {prompt}
                                                 </Button>
                                             ))}
+                                        </div>
+                                         <div className="pt-4">
+                                            <Button variant="outline" className="w-full" asChild>
+                                                <Link href="/feedback">Leave Feedback or Get Support</Link>
+                                            </Button>
                                         </div>
                                     </div>
                                 ) : (
