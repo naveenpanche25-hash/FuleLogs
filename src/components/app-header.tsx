@@ -41,6 +41,12 @@ const pageTitles: { [key: string]: string } = {
 export function AppHeader() {
   const pathname = usePathname();
   const title = pageTitles[pathname] || "FuelLog";
+  
+  const handlePrint = () => {
+    document.body.classList.add('printing');
+    window.print();
+    document.body.classList.remove('printing');
+  }
 
   return (
     <header className="sticky top-0 z-10 flex h-16 items-center gap-4 border-b bg-background/80 px-4 backdrop-blur-lg lg:px-6">
@@ -50,7 +56,7 @@ export function AppHeader() {
       </div>
       <div className="flex items-center gap-2">
         {pathname.startsWith('/reports/') && (
-            <Button size="sm" variant="outline" onClick={() => window.print()}>
+            <Button size="sm" variant="outline" onClick={handlePrint}>
                 <Printer className="mr-2 size-4" />
                 Print / Save PDF
             </Button>
