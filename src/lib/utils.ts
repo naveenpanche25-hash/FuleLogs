@@ -22,7 +22,7 @@ export const saveAsPdf = async (elementId: string, fileName: string) => {
       });
 
       const imgData = canvas.toDataURL('image/png');
-      const pdf = new jsPDF('p', 'mm', 'a4');
+      const pdf = new jsPDF('l', 'mm', 'a4'); // 'l' for landscape
       const pdfWidth = pdf.internal.pageSize.getWidth();
       const pdfHeight = pdf.internal.pageSize.getHeight();
       
@@ -30,19 +30,18 @@ export const saveAsPdf = async (elementId: string, fileName: string) => {
       const canvasHeight = canvas.height;
       const ratio = canvasWidth / canvasHeight;
       
-      let width = pdfWidth;
+      let width = pdfWidth - 20; // Subtracting margins
       let height = width / ratio;
       
-      // If height is greater than PDF height, it will be clipped.
-      // For multi-page, more complex logic is needed. Here we fit to page.
-      if (height > pdfHeight) {
-          height = pdfHeight;
+      if (height > pdfHeight - 20) {
+          height = pdfHeight - 20; // Subtracting margins
           width = height * ratio;
       }
       
       const x = (pdfWidth - width) / 2; // Center the content
+      const y = 10; // Top margin
 
-      pdf.addImage(imgData, 'PNG', x, 10, width, height); // Added top margin
+      pdf.addImage(imgData, 'PNG', x, y, width, height);
       pdf.save(fileName);
 
     } catch (error) {
