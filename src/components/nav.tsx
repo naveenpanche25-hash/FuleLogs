@@ -4,7 +4,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { CreditCard, Droplets, Fuel, LayoutDashboard, Truck, Users, Settings, ClipboardList, FileText, LogOut, UserSquare, IndianRupee, Shell, Banknote, CheckSquare, MessageSquareQuestion } from "lucide-react";
+import { CreditCard, Droplets, Fuel, LayoutDashboard, Truck, Users, Settings, ClipboardList, FileText, LogOut, UserSquare, IndianRupee, Shell, Banknote, CheckSquare, MessageCircleQuestion } from "lucide-react";
 import {
   SidebarHeader,
   SidebarMenu,
@@ -129,7 +129,7 @@ export function AppNav() {
             <SidebarMenuItem>
                 <SidebarMenuButton asChild isActive={pathname.startsWith('/feedback')}>
                     <Link href="/feedback">
-                        <MessageSquareQuestion/>
+                        <MessageCircleQuestion/>
                         <span>Feedback & Support</span>
                     </Link>
                 </SidebarMenuButton>
