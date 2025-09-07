@@ -21,7 +21,7 @@ import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Credit, creditData as initialCreditData } from "@/lib/data"
 import { format } from "date-fns"
-import { MessageCircle } from "lucide-react"
+import { MessageCircle, MessageSquare } from "lucide-react"
 import Link from "next/link"
 
 export default function CreditPage() {
@@ -67,6 +67,7 @@ export default function CreditPage() {
             {creditData.map((credit) => {
               const reminderMessage = `Dear ${credit.customer}, this is a friendly reminder that your payment of ₹${credit.amount.toLocaleString('en-IN')} is due. Thank you!`;
               const whatsappUrl = `https://wa.me/${credit.phone}?text=${encodeURIComponent(reminderMessage)}`;
+              const smsUrl = `sms:${credit.phone}?body=${encodeURIComponent(reminderMessage)}`;
 
               return (
                 <TableRow key={credit.id}>
@@ -80,14 +81,24 @@ export default function CreditPage() {
                     </Badge>
                   </TableCell>
                   <TableCell className="text-center">
-                    {credit.status === 'Unpaid' && credit.phone && (
-                      <Button asChild variant="outline" size="sm">
-                        <Link href={whatsappUrl} target="_blank">
-                          <MessageCircle className="mr-2 h-4 w-4" />
-                          Send Reminder
-                        </Link>
-                      </Button>
-                    )}
+                    <div className="flex justify-center items-center gap-2">
+                      {credit.status === 'Unpaid' && credit.phone && (
+                        <>
+                          <Button asChild variant="outline" size="sm">
+                            <Link href={whatsappUrl} target="_blank">
+                              <MessageCircle className="mr-2 h-4 w-4" />
+                              WhatsApp
+                            </Link>
+                          </Button>
+                           <Button asChild variant="outline" size="sm">
+                            <Link href={smsUrl} target="_blank">
+                              <MessageSquare className="mr-2 h-4 w-4" />
+                              SMS
+                            </Link>
+                          </Button>
+                        </>
+                      )}
+                    </div>
                   </TableCell>
                 </TableRow>
               )
