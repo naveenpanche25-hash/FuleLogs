@@ -22,6 +22,8 @@ import { Credit, creditData as initialCreditData, customerData } from "@/lib/dat
 import { format } from "date-fns";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Label } from "@/components/ui/label";
+import { useSettings } from "@/context/settings-context";
+import { generateCreditReportPdf } from "@/lib/pdf-service";
 
 const formatCurrency = (value: number) => {
     return value.toLocaleString('en-IN', { style: 'currency', currency: 'INR' });
@@ -30,6 +32,7 @@ const formatCurrency = (value: number) => {
 export default function CreditReportPage() {
     const [creditData, setCreditData] = React.useState<Credit[]>([]);
     const [selectedCustomer, setSelectedCustomer] = React.useState<string | null>(null);
+    const { settings } = useSettings();
 
     React.useEffect(() => {
         const savedData = localStorage.getItem("fuellog_credits");
@@ -48,7 +51,27 @@ export default function CreditReportPage() {
         if(customerData.length > 0) {
             setSelectedCustomer(customerData[0].name);
         }
-    }, [])
+    }, []);
+
+    // Custom event listener for PDF generation
+    React.useEffect(() => {
+        const handleGeneratePdf = () => {
+            if (filteredCreditData.length > 0 && selectedCustomer) {
+                generateCreditReportPdf({
+                    pumpName: settings.pumpName,
+                    reportDate: new Date(),
+                    customerName: selectedCustomer,
+                    totalPending: totalUnpaid,
+                    transactions: filteredCreditData
+                });
+            }
+        };
+
+        window.addEventListener('generate-credit-report-pdf', handleGeneratePdf);
+        return () => {
+            window.removeEventListener('generate-credit-report-pdf', handleGeneratePdf);
+        };
+    }, [selectedCustomer, creditData, settings]); // Re-attach listener if data changes
 
     const filteredCreditData = React.useMemo(() => {
         if (!selectedCustomer) return [];

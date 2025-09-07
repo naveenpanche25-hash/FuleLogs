@@ -4,7 +4,7 @@
 import { usePathname } from "next/navigation";
 import { Bell, PlusCircle, FileDown } from "lucide-react";
 import Link from "next/link";
-import { saveAsPdf } from "@/lib/utils";
+import { generateCreditReportPdf } from "@/lib/pdf-service";
 
 import { SidebarTrigger } from "@/components/ui/sidebar";
 import { ThemeToggle } from "@/components/theme-toggle";
@@ -18,6 +18,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { useToast } from "@/hooks/use-toast";
+import { useSettings } from "@/context/settings-context";
 
 const pageTitles: { [key: string]: string } = {
   "/dashboard": "Dashboard",
@@ -44,15 +45,21 @@ const pageTitles: { [key: string]: string } = {
 export function AppHeader() {
   const pathname = usePathname();
   const { toast } = useToast();
+  const { settings } = useSettings();
   const title = pageTitles[pathname] || "FuelLog";
-  
+
   const handleSavePdf = () => {
     toast({ title: "Generating PDF...", description: "Please wait a moment." });
-    const reportTitle = title.replace(/\s+/g, '-').toLowerCase();
-    saveAsPdf('report-content', `${reportTitle}-report.pdf`);
+
+    if (pathname === '/reports/credit') {
+        const event = new CustomEvent('generate-credit-report-pdf');
+        window.dispatchEvent(event);
+    } else {
+        toast({ title: "Feature not available", description: "PDF export for this report is not yet implemented.", variant: "destructive" });
+    }
   };
 
-  const isReportPage = pathname.startsWith('/reports/') || pathname === '/credit';
+  const isReportPage = pathname.startsWith('/reports/');
 
   return (
     <header className="sticky top-0 z-10 flex h-16 items-center gap-4 border-b bg-background/80 px-4 backdrop-blur-lg lg:px-6">
