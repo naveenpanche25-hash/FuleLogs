@@ -231,6 +231,16 @@ export type OilStock = {
   getProfitMargin: () => number;
 };
 
+export type OilPurchase = {
+    id: string;
+    date: Date;
+    productId: string;
+    productName: string;
+    quantity: number;
+    rate: number;
+    amount: number;
+}
+
 export type AttendanceRecord = {
     id: string;
     staffId: string;
@@ -454,4 +464,23 @@ export function loadAttendance(): AttendanceRecord[] {
         }));
     }
     return [];
+}
+
+
+// Mock database for oil purchases
+export let oilPurchaseData: OilPurchase[] = [];
+
+// Function to add a new oil purchase and save to localStorage
+export function addOilPurchase(purchase: OilPurchase) {
+  const existingPurchases = JSON.parse(localStorage.getItem("fuellog_oil_purchases") || "[]").map((p: any) => ({...p, date: new Date(p.date)}));
+  const newPurchases = [purchase, ...existingPurchases];
+  oilPurchaseData = newPurchases;
+  localStorage.setItem("fuellog_oil_purchases", JSON.stringify(newPurchases));
+}
+
+if (typeof window !== 'undefined') {
+    const savedOilPurchases = localStorage.getItem("fuellog_oil_purchases");
+    if (savedOilPurchases) {
+        oilPurchaseData = JSON.parse(savedOilPurchases).map((p: any) => ({ ...p, date: new Date(p.date)}));
+    }
 }

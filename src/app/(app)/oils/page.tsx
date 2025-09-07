@@ -30,7 +30,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { oilData as initialOilData, OilStock, oilDataMethods } from "@/lib/data";
+import { oilData as initialOilData, OilStock, oilDataMethods, addOilPurchase, OilPurchase } from "@/lib/data";
 import { useToast } from "@/hooks/use-toast";
 import { CirclePlus, PlusCircle } from "lucide-react";
 
@@ -61,7 +61,7 @@ export default function OilsPage() {
   // State for the "Add Stock" dialog
   const [selectedProduct, setSelectedProduct] = React.useState<OilStock | null>(null);
   const [quantityToAdd, setQuantityToAdd] = React.useState(1);
-
+  const [purchaseRate, setPurchaseRate] = React.useState(0);
 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const { id, value } = e.target;
@@ -96,7 +96,7 @@ export default function OilsPage() {
   }
 
    const handleAddStock = () => {
-    if (selectedProduct && quantityToAdd > 0) {
+    if (selectedProduct && quantityToAdd > 0 && purchaseRate > 0) {
       setStock(
         stock.map((item) =>
           item.id === selectedProduct.id
@@ -104,15 +104,33 @@ export default function OilsPage() {
             : item
         )
       );
+
+      const purchaseRecord: OilPurchase = {
+          id: `op-${Date.now()}`,
+          date: new Date(),
+          productId: selectedProduct.id,
+          productName: `${selectedProduct.brand} ${selectedProduct.name}`,
+          quantity: quantityToAdd,
+          rate: purchaseRate,
+          amount: quantityToAdd * purchaseRate
+      }
+      addOilPurchase(purchaseRecord);
+
       toast({
         title: "Stock Added",
         description: `${quantityToAdd} unit(s) of ${selectedProduct.name} have been added to the inventory.`,
       });
       setSelectedProduct(null);
       setQuantityToAdd(1);
+      setPurchaseRate(0);
       return true; // to close dialog
     }
     return false;
+  };
+
+  const openAddStockDialog = (product: OilStock) => {
+    setSelectedProduct(product);
+    setPurchaseRate(product.purchaseRate); // Pre-fill with the default purchase rate
   };
 
 
@@ -155,7 +173,7 @@ export default function OilsPage() {
                             <Input id="openingStock" type="number" placeholder="0" value={newProduct.openingStock || ''} onChange={handleInputChange} />
                         </div>
                         <div className="space-y-2">
-                            <Label htmlFor="purchaseRate">Purchase Rate (per unit)</Label>
+                            <Label htmlFor="purchaseRate">Default Purchase Rate</Label>
                             <Input id="purchaseRate" type="number" placeholder="0.00" value={newProduct.purchaseRate || ''} onChange={handleInputChange} />
                         </div>
                          <div className="space-y-2">
@@ -212,7 +230,7 @@ export default function OilsPage() {
                    <TableCell className="text-center">
                         <Dialog onOpenChange={(isOpen) => { if(!isOpen) { setSelectedProduct(null); setQuantityToAdd(1) }}}>
                             <DialogTrigger asChild>
-                                <Button variant="ghost" size="sm" onClick={() => setSelectedProduct(item)}>
+                                <Button variant="ghost" size="sm" onClick={() => openAddStockDialog(item)}>
                                     <PlusCircle className="mr-2 h-4 w-4" />
                                     Stock
                                 </Button>
@@ -220,12 +238,16 @@ export default function OilsPage() {
                             <DialogContent>
                                 <DialogHeader>
                                 <DialogTitle>Add Stock for {selectedProduct?.name}</DialogTitle>
-                                <DialogDescription>Enter the quantity of stock received for this product.</DialogDescription>
+                                <DialogDescription>Enter the quantity and purchase rate for this delivery.</DialogDescription>
                                 </DialogHeader>
                                 <div className="space-y-4 py-4">
                                     <div className="space-y-2">
                                         <Label htmlFor="quantity-add">Quantity Received</Label>
                                         <Input id="quantity-add" type="number" value={quantityToAdd} onChange={(e) => setQuantityToAdd(parseInt(e.target.value, 10))} min="1" />
+                                    </div>
+                                    <div className="space-y-2">
+                                        <Label htmlFor="purchase-rate-add">Purchase Rate (per unit)</Label>
+                                        <Input id="purchase-rate-add" type="number" value={purchaseRate} onChange={(e) => setPurchaseRate(parseFloat(e.target.value))} />
                                     </div>
                                 </div>
                                 <DialogFooter>

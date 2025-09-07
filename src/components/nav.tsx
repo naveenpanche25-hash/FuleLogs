@@ -32,7 +32,7 @@ const navItems = {
     { href: "/attendance", icon: CheckSquare, label: "Attendance" },
     { href: "/stock-update", icon: Droplets, label: "Stock Update" },
     { href: "/oils", icon: Shell, label: "Oils & Lubricants" },
-    { href: "/purchases", icon: Truck, label: "Purchases" },
+    { href: "/purchases", icon: Truck, label: "Fuel Purchases" },
     { href: "/credit", icon: CreditCard, label: "Credit Ledger" },
     { href: "/staff", icon: Users, label: "Staff Shifts" },
     { href: "/payroll", icon: Banknote, label: "Payroll" },
@@ -53,7 +53,8 @@ const reportItems = [
     { href: "/reports/credit", label: "Credit Report" },
     { href: "/reports/expenses", label: "Expense Report" },
     { href: "/reports/oil-sales", label: "Oil Sales" },
-    { href: "/reports/purchases", label: "Purchases" },
+    { href: "/reports/purchases", label: "Fuel Purchases" },
+    { href: "/reports/oil-purchases", label: "Oil Purchases" },
 ]
 
 export function AppNav() {
