@@ -1,4 +1,5 @@
 
+
 "use client";
 
 import React from "react";
@@ -17,9 +18,12 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table"
-import { ShiftReport, purchaseData as allPurchases, calculateVolumeFromDip, DailyStock } from "@/lib/data"
+import { ShiftReport, purchaseData as allPurchases, DailyStock } from "@/lib/data"
 import { format } from "date-fns"
 import { useTanks } from "@/context/tanks-context";
+import { DailySalesReportData, generateDailySalesReportPdf } from "@/lib/pdf-service";
+import { useSettings } from "@/context/settings-context";
+
 
 type DailySalesRow = {
     date: Date;
@@ -97,6 +101,7 @@ function SalesTable({ title, data, fuelType }: { title: string, data: DailySales
 
 export default function DailySalesPage() {
   const { tanks, loading } = useTanks();
+  const { settings } = useSettings();
   const [petrolData, setPetrolData] = React.useState<DailySalesRow[]>([]);
   const [dieselData, setDieselData] = React.useState<DailySalesRow[]>([]);
 
@@ -192,6 +197,25 @@ export default function DailySalesPage() {
         setDieselData(processData('Diesel'));
     }
   }, [tanks, loading]);
+
+    // Custom event listener for PDF generation
+    React.useEffect(() => {
+        const handleGeneratePdf = () => {
+            const reportData: DailySalesReportData = {
+                pumpName: settings.pumpName,
+                reportDate: new Date(),
+                petrolData: petrolData,
+                dieselData: dieselData,
+            };
+            generateDailySalesReportPdf(reportData);
+        };
+
+        window.addEventListener('generate-daily-sales-pdf', handleGeneratePdf);
+        return () => {
+            window.removeEventListener('generate-daily-sales-pdf', handleGeneratePdf);
+        };
+    }, [petrolData, dieselData, settings]); 
+
 
   if (loading) {
       return <div>Loading tank configurations...</div>

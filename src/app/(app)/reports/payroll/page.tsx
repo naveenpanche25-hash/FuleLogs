@@ -1,4 +1,5 @@
 
+
 "use client";
 
 import React from "react";
@@ -34,6 +35,8 @@ import {
 } from "@/components/ui/select";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
+import { useSettings } from "@/context/settings-context";
+import { PayrollReportData, generatePayrollReportPdf } from "@/lib/pdf-service";
 
 const formatCurrency = (value: number) => {
     return value.toLocaleString("en-IN", {
@@ -54,6 +57,7 @@ type StaffSummary = {
 export default function PayrollReportPage() {
   const [summaries, setSummaries] = React.useState<StaffSummary[]>([]);
   const [selectedStaffId, setSelectedStaffId] = React.useState<string | null>(null);
+  const { settings } = useSettings();
 
   React.useEffect(() => {
     const attendance = loadAttendance();
@@ -111,6 +115,23 @@ export default function PayrollReportPage() {
         return acc;
     }, { earnedSalary: 0, totalPayments: 0, netBalance: 0})
   }, [filteredSummaries])
+
+  React.useEffect(() => {
+    const handleGeneratePdf = () => {
+        const reportData: PayrollReportData = {
+            pumpName: settings.pumpName,
+            reportDate: new Date(),
+            summaries: filteredSummaries,
+            grandTotal: grandTotal,
+        };
+        generatePayrollReportPdf(reportData);
+    };
+
+    window.addEventListener('generate-payroll-pdf', handleGeneratePdf);
+    return () => {
+        window.removeEventListener('generate-payroll-pdf', handleGeneratePdf);
+    };
+}, [filteredSummaries, grandTotal, settings]);
 
   return (
     <Card id="report-content">

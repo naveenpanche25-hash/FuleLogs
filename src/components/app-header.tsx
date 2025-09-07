@@ -1,4 +1,5 @@
 
+
 "use client";
 
 import { usePathname } from "next/navigation";
@@ -51,12 +52,9 @@ export function AppHeader() {
   const handleSavePdf = () => {
     toast({ title: "Generating PDF...", description: "Please wait a moment." });
 
-    if (pathname === '/reports/credit') {
-        const event = new CustomEvent('generate-credit-report-pdf');
-        window.dispatchEvent(event);
-    } else {
-        toast({ title: "Feature not available", description: "PDF export for this report is not yet implemented.", variant: "destructive" });
-    }
+    const eventName = `generate-${pathname.split('/').pop()}-pdf`;
+    const event = new CustomEvent(eventName);
+    window.dispatchEvent(event);
   };
 
   const isReportPage = pathname.startsWith('/reports/');

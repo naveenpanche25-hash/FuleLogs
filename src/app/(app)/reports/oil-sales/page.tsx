@@ -1,4 +1,5 @@
 
+
 "use client";
 
 import React from "react";
@@ -20,6 +21,8 @@ import {
 import { ShiftReport, oilData, OilStock } from "@/lib/data";
 import { format } from "date-fns";
 import { Badge } from "@/components/ui/badge";
+import { useSettings } from "@/context/settings-context";
+import { OilSalesReportData, generateOilSalesReportPdf } from "@/lib/pdf-service";
 
 const formatCurrency = (value: number) => {
     return value.toLocaleString('en-IN', { style: 'currency', currency: 'INR' });
@@ -40,6 +43,7 @@ const oilProductMap = new Map<string, OilStock>(oilData.map(p => [p.id, p]));
 export default function OilSalesReportPage() {
   const [sales, setSales] = React.useState<FlattenedOilSale[]>([]);
   const [totalAmount, setTotalAmount] = React.useState(0);
+  const { settings } = useSettings();
 
   React.useEffect(() => {
     const savedData = localStorage.getItem("fuellog_shiftReports");
@@ -68,6 +72,23 @@ export default function OilSalesReportPage() {
         setTotalAmount(allSales.reduce((acc, sale) => acc + sale.amount, 0));
     }
   }, []);
+
+  React.useEffect(() => {
+    const handleGeneratePdf = () => {
+        const reportData: OilSalesReportData = {
+            pumpName: settings.pumpName,
+            reportDate: new Date(),
+            sales: sales,
+            totalAmount: totalAmount,
+        };
+        generateOilSalesReportPdf(reportData);
+    };
+
+    window.addEventListener('generate-oil-sales-pdf', handleGeneratePdf);
+    return () => {
+        window.removeEventListener('generate-oil-sales-pdf', handleGeneratePdf);
+    };
+}, [sales, totalAmount, settings]);
 
   return (
     <Card id="report-content">

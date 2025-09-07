@@ -1,4 +1,5 @@
 
+
 "use client";
 
 import React from "react";
@@ -93,9 +94,9 @@ export default function CreditReportPage() {
             }
         };
 
-        window.addEventListener('generate-credit-report-pdf', handleGeneratePdf);
+        window.addEventListener('generate-credit-pdf', handleGeneratePdf);
         return () => {
-            window.removeEventListener('generate-credit-report-pdf', handleGeneratePdf);
+            window.removeEventListener('generate-credit-pdf', handleGeneratePdf);
         };
     }, [selectedCustomer, transactions, totalBalance, settings]); 
 

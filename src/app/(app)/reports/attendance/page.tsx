@@ -1,4 +1,5 @@
 
+
 "use client";
 
 import React from "react";
@@ -21,10 +22,13 @@ import { AttendanceRecord, loadAttendance, staffData } from "@/lib/data";
 import { format, differenceInHours, differenceInMinutes, differenceInMilliseconds } from "date-fns";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Label } from "@/components/ui/label";
+import { useSettings } from "@/context/settings-context";
+import { AttendanceReportData, generateAttendanceReportPdf } from "@/lib/pdf-service";
 
 export default function AttendanceReportPage() {
   const [attendance, setAttendance] = React.useState<AttendanceRecord[]>([]);
   const [selectedStaffId, setSelectedStaffId] = React.useState<string | null>(null);
+  const { settings } = useSettings();
 
   React.useEffect(() => {
     setAttendance(loadAttendance());
@@ -55,6 +59,24 @@ export default function AttendanceReportPage() {
     const minutes = Math.floor((totalMilliseconds % (1000 * 60 * 60)) / (1000 * 60));
     return `${hours} hours, ${minutes} minutes`;
   }, [filteredAttendance]);
+
+  React.useEffect(() => {
+    const handleGeneratePdf = () => {
+        const reportData: AttendanceReportData = {
+            pumpName: settings.pumpName,
+            reportDate: new Date(),
+            records: filteredAttendance,
+            totalHours: totalHours,
+            staffMap: staffMap,
+        };
+        generateAttendanceReportPdf(reportData);
+    };
+
+    window.addEventListener('generate-attendance-pdf', handleGeneratePdf);
+    return () => {
+        window.removeEventListener('generate-attendance-pdf', handleGeneratePdf);
+    };
+}, [filteredAttendance, totalHours, staffMap, settings]);
 
   return (
     <Card id="report-content">

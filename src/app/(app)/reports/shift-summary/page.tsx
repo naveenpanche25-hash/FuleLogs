@@ -1,4 +1,5 @@
 
+
 "use client";
 
 import React from "react";
@@ -10,14 +11,6 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
-import {
   Accordion,
   AccordionContent,
   AccordionItem,
@@ -26,6 +19,8 @@ import {
 import { shiftReportData, ShiftReport } from "@/lib/data";
 import { format } from "date-fns";
 import { Badge } from "@/components/ui/badge";
+import { useSettings } from "@/context/settings-context";
+import { generateShiftSummaryReportPdf, ShiftSummaryReportData } from "@/lib/pdf-service";
 
 const formatCurrency = (value: number) => {
     return value.toLocaleString('en-IN', { style: 'currency', currency: 'INR' });
@@ -124,6 +119,7 @@ function ShiftDetailsTable({ report }: { report: ShiftReport }) {
 
 export default function ShiftSummaryReportPage() {
   const [reports, setReports] = React.useState<ShiftReport[]>([]);
+  const { settings } = useSettings();
 
   React.useEffect(() => {
     // In a real app, this would be an API call.
@@ -140,6 +136,22 @@ export default function ShiftSummaryReportPage() {
         setReports(shiftReportData);
     }
   }, []);
+
+  React.useEffect(() => {
+    const handleGeneratePdf = () => {
+        const reportData: ShiftSummaryReportData = {
+            pumpName: settings.pumpName,
+            reportDate: new Date(),
+            reports: reports.sort((a, b) => b.date.getTime() - a.date.getTime()),
+        };
+        generateShiftSummaryReportPdf(reportData);
+    };
+
+    window.addEventListener('generate-shift-summary-pdf', handleGeneratePdf);
+    return () => {
+        window.removeEventListener('generate-shift-summary-pdf', handleGeneratePdf);
+    };
+}, [reports, settings]);
 
   return (
     <Card id="report-content">

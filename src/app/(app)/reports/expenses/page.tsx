@@ -1,4 +1,5 @@
 
+
 "use client";
 
 import React from "react";
@@ -20,6 +21,8 @@ import {
 import { ShiftReport } from "@/lib/data";
 import { format } from "date-fns";
 import { Badge } from "@/components/ui/badge";
+import { useSettings } from "@/context/settings-context";
+import { ExpenseReportData, generateExpenseReportPdf } from "@/lib/pdf-service";
 
 const formatCurrency = (value: number) => {
     return value.toLocaleString('en-IN', { style: 'currency', currency: 'INR' });
@@ -36,6 +39,7 @@ type FlattenedExpense = {
 export default function ExpenseReportPage() {
   const [expenses, setExpenses] = React.useState<FlattenedExpense[]>([]);
   const [totalExpenses, setTotalExpenses] = React.useState(0);
+  const { settings } = useSettings();
 
   React.useEffect(() => {
     const savedData = localStorage.getItem("fuellog_shiftReports");
@@ -59,6 +63,23 @@ export default function ExpenseReportPage() {
         setTotalExpenses(allExpenses.reduce((acc, exp) => acc + exp.amount, 0));
     }
   }, []);
+
+  React.useEffect(() => {
+    const handleGeneratePdf = () => {
+        const reportData: ExpenseReportData = {
+            pumpName: settings.pumpName,
+            reportDate: new Date(),
+            expenses: expenses,
+            totalExpenses: totalExpenses,
+        };
+        generateExpenseReportPdf(reportData);
+    };
+
+    window.addEventListener('generate-expenses-pdf', handleGeneratePdf);
+    return () => {
+        window.removeEventListener('generate-expenses-pdf', handleGeneratePdf);
+    };
+}, [expenses, totalExpenses, settings]);
 
   return (
     <Card id="report-content">
