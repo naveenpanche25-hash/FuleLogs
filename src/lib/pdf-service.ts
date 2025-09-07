@@ -339,10 +339,13 @@ export const generatePayrollReportPdf = (data: PayrollReportData) => {
             formatCurrencyForPdf(s.netBalance),
         ]),
         foot: [
-            [{ content: 'Grand Total', colSpan: 2, styles: { fontStyle: 'bold' }}, formatCurrencyForPdf(data.grandTotal.earnedSalary), formatCurrencyForPdf(data.grandTotal.totalPayments), formatCurrencyForPdf(data.grandTotal.netBalance)]
+            [{ content: 'Grand Total', colSpan: 2, styles: { halign: 'right', fontStyle: 'bold' } }, 
+             { content: formatCurrencyForPdf(data.grandTotal.earnedSalary), styles: { halign: 'right', fontStyle: 'bold' } }, 
+             { content: formatCurrencyForPdf(data.grandTotal.totalPayments), styles: { halign: 'right', fontStyle: 'bold' } }, 
+             { content: formatCurrencyForPdf(data.grandTotal.netBalance), styles: { halign: 'right', fontStyle: 'bold' } }]
         ],
         headStyles: { fillColor: [41, 128, 185], textColor: 255 },
-        footStyles: { fillColor: [230, 230, 230], textColor: 0, fontStyle: 'bold' },
+        footStyles: { fillColor: [230, 230, 230], textColor: 0 },
         columnStyles: { 
             1: { halign: 'right' }, 
             2: { halign: 'right' }, 
@@ -366,6 +369,7 @@ export const generateExpenseReportPdf = (data: ExpenseReportData) => {
     doc.text(data.pumpName, 14, 22);
     doc.setFontSize(11);
     doc.text("Expense Report", 14, 30);
+    doc.setFontSize(10);
     doc.text(`Total Expenses: ${formatCurrencyForPdf(data.totalExpenses)}`, doc.internal.pageSize.width - 14, 40, { align: 'right' });
 
     autoTable(doc, {
@@ -383,7 +387,9 @@ export const generateExpenseReportPdf = (data: ExpenseReportData) => {
         ],
         headStyles: { fillColor: [41, 128, 185], textColor: 255 },
         footStyles: { fillColor: [230, 230, 230], textColor: 0 },
-        columnStyles: { 4: { halign: 'right' } }
+        columnStyles: { 
+            4: { halign: 'right' } 
+        }
     });
     doc.save(`expense-report-${format(new Date(), 'yyyy-MM-dd')}.pdf`);
 }
@@ -401,6 +407,7 @@ export const generateOilSalesReportPdf = (data: OilSalesReportData) => {
     doc.text(data.pumpName, 14, 22);
     doc.setFontSize(11);
     doc.text("Oil & Lubricant Sales Report", 14, 30);
+    doc.setFontSize(10);
     doc.text(`Total Sales: ${formatCurrencyForPdf(data.totalAmount)}`, doc.internal.pageSize.width - 14, 40, { align: 'right' });
 
     autoTable(doc, {
