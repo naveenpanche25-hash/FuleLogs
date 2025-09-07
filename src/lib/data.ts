@@ -264,11 +264,32 @@ if (typeof window !== 'undefined') {
 }
 
 
-export const customerData: Customer[] = [
+export const initialCustomerData: Customer[] = [
     { id: 'cust1', name: 'Local Transport Co.', phone: '919876543210', email: 'contact@ltc.com', address: '123 Transport Lane, Mumbai' },
     { id: 'cust2', name: 'City Cabs', phone: '919123456789', email: 'accounts@citycabs.com', address: '456 Cab Road, Delhi' },
     { id: 'cust3', name: 'Krishna Travels', phone: '919988776655', email: 'info@krishnatravels.com', address: '789 Pilgrim Way, Varanasi' },
 ]
+
+export let customerData: Customer[] = [...initialCustomerData];
+
+// Function to add a new customer and save to localStorage
+export function addCustomer(customer: Customer) {
+  const existingCustomers = JSON.parse(localStorage.getItem("fuellog_customers") || "[]");
+  const newCustomers = [...existingCustomers, customer];
+  customerData = newCustomers; // update in-memory array
+  localStorage.setItem("fuellog_customers", JSON.stringify(newCustomers));
+}
+
+
+if (typeof window !== 'undefined') {
+    const savedCustomers = localStorage.getItem("fuellog_customers");
+    if (savedCustomers) {
+        customerData = JSON.parse(savedCustomers);
+    } else {
+        localStorage.setItem("fuellog_customers", JSON.stringify(initialCustomerData));
+    }
+}
+
 
 export const creditData: Credit[] = [
     { id: 'c1', date: new Date(2023, 4, 1), customer: 'Local Transport Co.', phone: '919876543210', fuelType: 'Diesel', amount: 5000, status: 'Unpaid' },

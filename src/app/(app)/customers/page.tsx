@@ -19,19 +19,31 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { customerData, Customer } from "@/lib/data";
+import { customerData, Customer, addCustomer } from "@/lib/data";
 import React from "react";
 import { useToast } from "@/hooks/use-toast";
 
 export default function CustomersPage() {
   const { toast } = useToast();
-  const [customers, setCustomers] = React.useState<Customer[]>(customerData);
+  const [customers, setCustomers] = React.useState<Customer[]>([]);
   const [newCustomer, setNewCustomer] = React.useState({
     name: "",
     phone: "",
     email: "",
     address: "",
   });
+
+  React.useEffect(() => {
+    // In a real app, this would be an API call.
+    // For now, we use localStorage as a mock database.
+    const savedData = localStorage.getItem("fuellog_customers");
+    if (savedData) {
+        setCustomers(JSON.parse(savedData));
+    } else {
+        setCustomers(customerData);
+    }
+  }, []);
+
 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const { id, value } = e.target;
@@ -45,6 +57,7 @@ export default function CustomersPage() {
             id: `cust${customers.length + 1}`,
             ...newCustomer
         };
+        addCustomer(newEntry); // Save to our mock DB
         setCustomers(prev => [...prev, newEntry]);
         setNewCustomer({ name: "", phone: "", email: "", address: "" }); // Reset form
         toast({
