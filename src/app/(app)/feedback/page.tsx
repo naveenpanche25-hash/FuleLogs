@@ -25,8 +25,16 @@ import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/context/auth-context";
 import { useToast } from "@/hooks/use-toast";
-import { FeedbackInput, FeedbackInputSchema, submitFeedback } from "@/ai/flows/feedback-flow";
+import { FeedbackInput, submitFeedback } from "@/ai/flows/feedback-flow";
 import { Send, ThumbsUp } from "lucide-react";
+
+// Re-define schema here for the form since it cannot be imported from a 'use server' file.
+const FeedbackFormSchema = z.object({
+  name: z.string().describe('The name of the user providing feedback.'),
+  email: z.string().email().describe('The email address of the user.'),
+  message: z.string().min(10, { message: "Feedback message must be at least 10 characters long." }).describe('The user\'s feedback message.'),
+});
+
 
 export default function FeedbackPage() {
   const { user } = useAuth();
@@ -34,8 +42,8 @@ export default function FeedbackPage() {
   const [loading, setLoading] = React.useState(false);
   const [submitted, setSubmitted] = React.useState(false);
 
-  const form = useForm<z.infer<typeof FeedbackInputSchema>>({
-    resolver: zodResolver(FeedbackInputSchema),
+  const form = useForm<z.infer<typeof FeedbackFormSchema>>({
+    resolver: zodResolver(FeedbackFormSchema),
     defaultValues: {
       name: user?.name || "",
       email: user?.email || "",

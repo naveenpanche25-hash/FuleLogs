@@ -21,7 +21,7 @@ import { ai } from '@/ai/genkit';
 import { z } from 'zod';
 
 // Define the input schema for the feedback flow
-export const FeedbackInputSchema = z.object({
+const FeedbackInputSchema = z.object({
   name: z.string().describe('The name of the user providing feedback.'),
   email: z.string().email().describe('The email address of the user.'),
   message: z.string().min(10, { message: "Feedback message must be at least 10 characters long." }).describe('The user\'s feedback message.'),
@@ -29,7 +29,7 @@ export const FeedbackInputSchema = z.object({
 export type FeedbackInput = z.infer<typeof FeedbackInputSchema>;
 
 // Define the output schema for the feedback processing
-export const FeedbackResponseSchema = z.object({
+const FeedbackResponseSchema = z.object({
   category: z.enum(['Bug Report', 'Feature Request', 'Question', 'General Comment'])
     .describe('The category that best fits the user\'s feedback.'),
   sentiment: z.enum(['Positive', 'Negative', 'Neutral'])
