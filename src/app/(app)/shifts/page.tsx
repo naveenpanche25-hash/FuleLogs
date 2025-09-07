@@ -1,5 +1,4 @@
 
-
 "use client";
 
 import React from "react";
@@ -456,10 +455,10 @@ function ShiftFormContents() {
                                                 <FormItem>
                                                     <FormLabel>Qty</FormLabel>
                                                     <FormControl><Input type="number" {...formField} onChange={(e) => {
-                                                        const qty = parseInt(e.target.value, 10);
+                                                        const qty = parseInt(e.target.value, 10) || 0;
                                                         const rate = getValues(`oilSales.${index}.rate`) || 0;
                                                         setValue(`oilSales.${index}.amount`, qty * rate);
-                                                        formField.onChange(e);
+                                                        formField.onChange(qty);
                                                     }} /></FormControl>
                                                     <FormMessage />
                                                 </FormItem>
@@ -726,7 +725,7 @@ function ShiftFormContents() {
                                                             const rate = fuelType === 'Petrol' ? rates.petrol : rates.diesel;
                                                             setValue(`creditSales.${index}.amount`, qty * rate);
                                                         }
-                                                        formField.onChange(e);
+                                                        formField.onChange(qty);
                                                     }} />
                                                 </FormControl>
                                                 <FormMessage />
@@ -1077,3 +1076,5 @@ export default function ShiftPage() {
     </Form>
   )
 }
+
+    
