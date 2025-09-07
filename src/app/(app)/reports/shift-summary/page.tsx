@@ -142,7 +142,7 @@ export default function ShiftSummaryReportPage() {
   }, []);
 
   return (
-    <Card>
+    <Card id="report-content">
       <CardHeader>
         <CardTitle>Shift Summary Report</CardTitle>
         <CardDescription>
@@ -180,4 +180,3 @@ export default function ShiftSummaryReportPage() {
     </Card>
   );
 }
-

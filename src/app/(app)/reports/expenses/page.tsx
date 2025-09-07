@@ -61,7 +61,7 @@ export default function ExpenseReportPage() {
   }, []);
 
   return (
-    <Card>
+    <Card id="report-content">
       <CardHeader>
         <CardTitle>Expense Report</CardTitle>
         <CardDescription>

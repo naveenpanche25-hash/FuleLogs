@@ -1,5 +1,4 @@
 
-
 "use client";
 
 import React from "react";
@@ -203,7 +202,7 @@ export default function DailySalesPage() {
   }
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6" id="report-content">
       <Card>
         <CardHeader>
           <CardTitle>Daily Sales Record</CardTitle>

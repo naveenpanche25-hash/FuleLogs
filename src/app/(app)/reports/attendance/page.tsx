@@ -57,7 +57,7 @@ export default function AttendanceReportPage() {
   }, [filteredAttendance]);
 
   return (
-    <Card>
+    <Card id="report-content">
       <CardHeader>
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between">
             <div>

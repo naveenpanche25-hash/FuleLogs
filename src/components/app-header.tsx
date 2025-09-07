@@ -2,8 +2,9 @@
 "use client";
 
 import { usePathname } from "next/navigation";
-import { Bell, PlusCircle, Printer } from "lucide-react";
+import { Bell, PlusCircle, FileDown } from "lucide-react";
 import Link from "next/link";
+import { saveAsPdf } from "@/lib/utils";
 
 import { SidebarTrigger } from "@/components/ui/sidebar";
 import { ThemeToggle } from "@/components/theme-toggle";
@@ -16,6 +17,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { useToast } from "@/hooks/use-toast";
 
 const pageTitles: { [key: string]: string } = {
   "/dashboard": "Dashboard",
@@ -40,13 +42,14 @@ const pageTitles: { [key: string]: string } = {
 
 export function AppHeader() {
   const pathname = usePathname();
+  const { toast } = useToast();
   const title = pageTitles[pathname] || "FuelLog";
   
-  const handlePrint = () => {
-    document.body.classList.add('printing');
-    window.print();
-    document.body.classList.remove('printing');
-  }
+  const handleSavePdf = () => {
+    toast({ title: "Generating PDF...", description: "Please wait a moment." });
+    const reportTitle = title.replace(/\s+/g, '-').toLowerCase();
+    saveAsPdf('report-content', `${reportTitle}-report.pdf`);
+  };
 
   return (
     <header className="sticky top-0 z-10 flex h-16 items-center gap-4 border-b bg-background/80 px-4 backdrop-blur-lg lg:px-6">
@@ -56,9 +59,9 @@ export function AppHeader() {
       </div>
       <div className="flex items-center gap-2">
         {pathname.startsWith('/reports/') && (
-            <Button size="sm" variant="outline" onClick={handlePrint}>
-                <Printer className="mr-2 size-4" />
-                Print / Save PDF
+            <Button size="sm" variant="outline" onClick={handleSavePdf}>
+                <FileDown className="mr-2 size-4" />
+                Save as PDF
             </Button>
         )}
         <Button size="sm" className="hidden sm:flex" asChild>

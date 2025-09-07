@@ -70,7 +70,7 @@ export default function OilSalesReportPage() {
   }, []);
 
   return (
-    <Card>
+    <Card id="report-content">
       <CardHeader>
         <CardTitle>Oil & Lubricant Sales Report</CardTitle>
         <CardDescription>
