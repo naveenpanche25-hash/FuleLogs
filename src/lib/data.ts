@@ -281,6 +281,20 @@ export function addCustomer(customer: Customer) {
   localStorage.setItem("fuellog_customers", JSON.stringify(newCustomers));
 }
 
+export function updateCustomer(updatedCustomer: Customer) {
+    const existingCustomers: Customer[] = JSON.parse(localStorage.getItem("fuellog_customers") || "[]");
+    const newCustomers = existingCustomers.map(c => c.id === updatedCustomer.id ? updatedCustomer : c);
+    customerData = newCustomers;
+    localStorage.setItem("fuellog_customers", JSON.stringify(newCustomers));
+}
+
+export function deleteCustomer(customerId: string) {
+    const existingCustomers: Customer[] = JSON.parse(localStorage.getItem("fuellog_customers") || "[]");
+    const newCustomers = existingCustomers.filter(c => c.id !== customerId);
+    customerData = newCustomers;
+    localStorage.setItem("fuellog_customers", JSON.stringify(newCustomers));
+}
+
 
 if (typeof window !== 'undefined') {
     const savedCustomers = localStorage.getItem("fuellog_customers");
