@@ -61,7 +61,7 @@ export const generateCreditReportPdf = (data: CreditReportData) => {
         head: [['Date', 'Particulars', 'Type', 'Credit (Dr)', 'Debit (Cr)', 'Balance']],
         body: data.transactions.map(txn => [
             format(txn.date, "dd/MM/yyyy"),
-            txn.fuelType,
+            txn.fuelType.replace(/^Bill #\w+ - /, ''),
             txn.type,
             txn.credit > 0 ? formatCurrencyForPdf(txn.credit) : '-',
             txn.debit > 0 ? formatCurrencyForPdf(txn.debit) : '-',

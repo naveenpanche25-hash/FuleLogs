@@ -147,7 +147,7 @@ export default function CreditReportPage() {
                 transactions.map((txn) => (
                     <TableRow key={txn.id}>
                         <TableCell>{format(txn.date, "dd/MM/yyyy")}</TableCell>
-                        <TableCell>{txn.fuelType}</TableCell>
+                        <TableCell>{txn.fuelType.replace(/^Bill #\w+ - /, '')}</TableCell>
                         <TableCell>
                             <Badge variant={txn.type === 'Credit' ? 'destructive' : 'secondary'}>
                                 {txn.type}

@@ -38,7 +38,7 @@ import { cn } from "@/lib/utils";
 import { CalendarIcon, Fuel, IndianRupee, PlusCircle, Trash2 } from "lucide-react";
 import { format } from "date-fns";
 import { useToast } from "@/hooks/use-toast";
-import { staffData, nozzleData, customerData, oilData, addShiftReport, ShiftReport, calculateVolumeFromDip, Tanks, creditSaleSchema, addCreditEntries, Credit, depositSchema } from "@/lib/data";
+import { staffData, nozzleData, customerData, oilData, addShiftReport, ShiftReport, calculateVolumeFromDip, Tanks, creditSaleSchema, addCreditEntries, Credit, depositSchema, creditData as initialCreditData } from "@/lib/data";
 import { Separator } from "@/components/ui/separator";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { useAuth } from "@/context/auth-context";
@@ -1022,6 +1022,20 @@ export default function ShiftPage() {
     const router = useRouter();
     const { user } = useAuth();
     const { rates } = useRates();
+    const [creditData, setCreditData] = React.useState<Credit[]>([]);
+
+    React.useEffect(() => {
+        // Load existing credit data from localStorage to check for duplicate bill numbers
+        const savedData = localStorage.getItem("fuellog_credits");
+        if (savedData) {
+            setCreditData(JSON.parse(savedData).map((c: any) => ({
+                ...c,
+                date: new Date(c.date),
+            })));
+        } else {
+            setCreditData(initialCreditData);
+        }
+    }, []);
 
     const initialValues = React.useMemo(() => ({
         shift: "Morning" as const,
@@ -1063,6 +1077,29 @@ export default function ShiftPage() {
     });
 
     function onSubmit(values: z.infer<typeof formSchema>) {
+        // --- Duplicate Bill Number Validation ---
+        if (values.creditSales && values.creditSales.length > 0) {
+            const existingBillNumbers = new Set(
+                creditData.map(c => c.fuelType.startsWith('Bill #') ? c.fuelType.split(' - ')[0] : null).filter(Boolean)
+            );
+            
+            const shiftBillNumbers = new Set();
+            for (const sale of values.creditSales) {
+                if (sale.billNumber) {
+                     if (existingBillNumbers.has(sale.billNumber) || shiftBillNumbers.has(sale.billNumber)) {
+                        toast({
+                            title: "Duplicate Bill Number",
+                            description: `The bill number "${sale.billNumber}" has already been used. Please enter a unique bill number.`,
+                            variant: "destructive",
+                        });
+                        return; // Halt submission
+                    }
+                    shiftBillNumbers.add(sale.billNumber);
+                }
+            }
+        }
+
+
         const petrolAmount = values.nozzleReadings?.filter(r => r.fuelType === 'Petrol').reduce((acc, r) => acc + (r.closingReading - r.openingReading) * r.rate, 0) || 0;
         const dieselAmount = values.nozzleReadings?.filter(r => r.fuelType === 'Diesel').reduce((acc, r) => acc + (r.closingReading - r.openingReading) * r.rate, 0) || 0;
         const oilCashSales = values.oilSales?.filter(s => s.paymentMode === 'Cash').reduce((acc, sale) => acc + (sale.amount || 0), 0) || 0;
@@ -1086,7 +1123,7 @@ export default function ShiftPage() {
                     date: values.date,
                     customer: sale.customerName,
                     phone: customerData.find(c => c.name === sale.customerName)?.phone,
-                    fuelType: `${sale.fuelType} - ${sale.quantity}L`,
+                    fuelType: `Bill #${sale.billNumber} - ${sale.quantity}L ${sale.fuelType}`,
                     amount: sale.amount,
                     status: 'Unpaid',
                     type: 'Credit',
